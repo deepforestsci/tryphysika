@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Physika Online</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, sans-serif;
+      background: #121212;
+      color: #fff;
+    }
+    header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    header img { height: 40px; }
+    header span { font-size: 20px; font-weight: 600; }
+    main { flex: 1; display: flex; min-height: 0; }
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #242424;          /* lighter outer rectangle */
+    }
+    .panel + .panel { border-left: 1px solid #2a2a2a; }
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 44px;
+      padding: 0 20px;
+      font-size: 14px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    #btn {
+      padding: 6px 18px;
+      font-size: 14px;
+      color: #fff;
+      background: #2f6fed;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #btn:hover { background: #4580ff; }
+    #btn:disabled { opacity: 0.5; cursor: wait; }
+    .inner {
+      flex: 1;
+      min-height: 0;
+      margin: 16px;                 /* gap makes the outer rectangle visible */
+      display: flex;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #code-box { background: #0d0d0d; }   /* darker for code */
+    #out-box  { background: #1a1a1a; }
+    textarea, pre {
+      flex: 1;
+      min-width: 0;
+      padding: 16px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #fff;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      overflow: auto;
+    }
+    pre { white-space: pre-wrap; }
+    @media (max-width: 700px) {
+      main { flex-direction: column; }
+      .panel + .panel { border-left: none; border-top: 1px solid #2a2a2a; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/static/logo.png" alt="Physika">
+    <span>Try Physika</span>
+  </header>
+
+  <main>
+    <div class="panel">
+      <div class="panel-title">
+        <span>Code</span>
+        <button id="btn" onclick="run()">Run</button>
+      </div>
+      <div class="inner" id="code-box">
+        <textarea id="code" spellcheck="false" placeholder="Write Physika code here... (Ctrl+Enter to run)"></textarea>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span>Output</span></div>
+      <div class="inner" id="out-box">
+        <pre id="out"></pre>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const code = document.getElementById("code");
+    const out = document.getElementById("out");
+    const btn = document.getElementById("btn");
+
+    async function run() {
+      btn.disabled = true;
+      out.textContent = "Running...";
+      try {
+        const res = await fetch("/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source: code.value })
+        });
+        const data = await res.json();
+        out.textContent = data.stdout + data.stderr;
+      } catch (e) {
+        out.textContent = "Error: " + e;
+      }
+      btn.disabled = false;
+    }
+
+    code.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); run(); }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        code.setRangeText("    ", code.selectionStart, code.selectionEnd, "end");
+      }
+    });
+  </script>
+</body>
+</html>

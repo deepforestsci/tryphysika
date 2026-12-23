@@ -30,6 +30,11 @@ def request(path, source=None, headers=None):
             return r.status, r.read().decode(errors="replace"), r.headers
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode(errors="replace"), e.headers
+    except urllib.error.URLError as e:
+        # The proxy may hang up on an oversized body before it is all sent.
+        if isinstance(e.reason, (BrokenPipeError, ConnectionResetError)):
+            return "hung up", "", {}
+        raise
 
 
 def check(name, ok, detail=""):
@@ -51,7 +56,7 @@ check("clean stderr", result["stderr"] == "", result["stderr"])
 check("oversized program rejected",
       request("/run", "#" * 70_000)[0] == 422)
 check("oversized body rejected",
-      request("/run", "#" * 900_000)[0] in (413, 502))
+      request("/run", "#" * 900_000)[0] in (413, 502, "hung up"))
 
 # A forged address must not get a fresh allowance.
 with ThreadPoolExecutor(8) as pool:

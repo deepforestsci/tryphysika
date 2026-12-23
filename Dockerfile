@@ -1,28 +1,37 @@
 FROM python:3.12-slim
 
-ENV MPLBACKEND=Agg \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    MPLBACKEND=Agg \
+    MPLCONFIGDIR=/opt/mpl \
+    PYTHONPATH=/opt/physika
 
-RUN apt-get update && apt-get install -y --no-install-recommends git \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN useradd -m -u 1000 app
 WORKDIR /app
 
-RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
-
+RUN pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-ARG PHYSIKA_REF=main
-RUN pip install --no-deps \
-    "physika @ git+https://github.com/deepforestsci/physika.git@${PHYSIKA_REF}"
+# Physika runs from a source checkout: its wheel omits packages that have no
+# __init__.py (physika.core, physika.utils.cic_utils) and the std/*.phyk files.
+# Bump this commit to ship a new Physika version.
+ARG PHYSIKA_REF=9a91767fca124ac37a26bae71ff982a737935f5c
+ADD https://github.com/deepforestsci/physika/archive/${PHYSIKA_REF}.tar.gz /tmp/physika.tar.gz
+# The root filesystem is read-only at runtime, so generate the parser tables,
+# matplotlib font cache and bytecode now.
+RUN mkdir -p /opt/physika /opt/mpl \
+    && tar -xzf /tmp/physika.tar.gz -C /opt/physika --strip-components=1 \
+    && rm /tmp/physika.tar.gz \
+    && python -m physika.execute /opt/physika/examples/example_strings.phyk >/dev/null \
+    && python -c "import matplotlib.pyplot" \
+    && python -m compileall -q /opt/physika/physika \
+    && chmod -R a+rX /opt/physika /opt/mpl
 
-# web files
 COPY server.py index.html ./
 COPY static ./static
 
-USER app
+# Starts as root only so it can drop each program to its own unprivileged uid.
+# deploy/compose.yaml strips every capability not needed for that.
 EXPOSE 8000
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,45 +1,251 @@
-# server.py
-import subprocess, tempfile, os
-from fastapi import FastAPI
-from pydantic import BaseModel
-from fastapi.responses import FileResponse
+"""Try Physika web server.
 
-from fastapi.middleware.cors import CORSMiddleware
+Physika programs compile to Python and are exec'd, so every request to /run
+must be treated as arbitrary code. Each run therefore gets:
+  * its own unprivileged uid (never shared by two concurrent runs),
+  * a private working directory, and hard rlimits,
+  * a wall-clock timeout and an output cap,
+  * a SIGKILL of everything left under that uid when it ends.
+Network and filesystem isolation come from the container (deploy/compose.yaml).
+"""
+import asyncio
+import logging
+import os
+import shutil
+import sys
+import tempfile
+from collections import Counter
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
-app = FastAPI()
+log = logging.getLogger("uvicorn.error")
+
+
+def _env(name: str, default: int) -> int:
+    return int(os.environ.get(name, default))
+
+
+MAX_CONCURRENT = _env("MAX_CONCURRENT", 2)  # programs running at once
+MAX_WAITING = _env("MAX_WAITING", 8)  # requests queued behind them
+MAX_PER_CLIENT = _env("MAX_PER_CLIENT", 2)  # in-flight requests per IP
+QUEUE_TIMEOUT = _env("QUEUE_TIMEOUT", 30)  # seconds
+RUN_TIMEOUT = _env("RUN_TIMEOUT", 20)  # seconds
+RUN_MEMORY_MB = _env("RUN_MEMORY_MB", 600)
+MAX_OUTPUT = _env("MAX_OUTPUT_BYTES", 64 * 1024)  # per stream
+MAX_SOURCE = _env("MAX_SOURCE_CHARS", 64 * 1024)
+RUN_DIR = os.environ.get("RUN_DIR") or tempfile.gettempdir()
+FIRST_UID = 20001
+MPL_CACHE = os.environ.get("MPLCONFIGDIR")  # prebuilt font cache
+INTERPRETER = [sys.executable, "-m", "physika.execute"]
+
+# Switching uid needs root. Without it (local development) programs run as
+# you, unisolated.
+ISOLATED = os.geteuid() == 0
+
+slots: asyncio.Queue[int] = asyncio.Queue()
+in_flight: Counter[str] = Counter()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    for i in range(MAX_CONCURRENT):
+        slots.put_nowait(FIRST_UID + i)
+    if not ISOLATED:
+        log.warning("Not root: programs run WITHOUT isolation. Dev use only.")
+    yield
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None,
+              openapi_url=None)
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 class Code(BaseModel):
-    source: str
+    source: str = Field(max_length=MAX_SOURCE)
 
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],   # fine for local testing only
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+def error(status: int, message: str, retry_after: int | None = None):
+    headers = {"Retry-After": str(retry_after)} if retry_after else None
+    return JSONResponse({"stdout": "", "stderr": message}, status, headers)
 
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+@app.exception_handler(RequestValidationError)
+async def invalid(_: Request, __: RequestValidationError):
+    return error(422, "Invalid request. Programs are limited to "
+                 f"{MAX_SOURCE // 1024}K characters.")
+
 
 @app.get("/")
 def home():
     return FileResponse("index.html")
 
+
+@app.get("/healthz")
+async def healthz():
+    return {"status": "ok"}
+
+
 @app.post("/run")
-def run(code: Code):
-    with tempfile.TemporaryDirectory() as d:
-        path = os.path.join(d, "main.phyk")
-        with open(path, "w") as f:
-            f.write(code.source)
+async def run(code: Code, request: Request):
+    # Caddy overwrites X-Real-IP, so clients cannot forge it.
+    client = request.headers.get("x-real-ip", "local")
+    if in_flight[client] >= MAX_PER_CLIENT:
+        return error(429, "You already have programs running. "
+                     "Wait for them to finish.", 5)
+    if sum(in_flight.values()) >= MAX_CONCURRENT + MAX_WAITING:
+        return error(503, "The server is busy. Try again shortly.", 10)
+
+    in_flight[client] += 1
+    try:
         try:
-            r = subprocess.run(
-                ["physika", path],   # same as your CLI command
-                capture_output=True, text=True,
-                timeout=10, cwd=d,
-            )
-            return {"stdout": r.stdout, "stderr": r.stderr}
-        except subprocess.TimeoutExpired:
-            return {"stdout": "", "stderr": "Timed out (10s limit)"}
-    
+            uid = await asyncio.wait_for(slots.get(), QUEUE_TIMEOUT)
+        except asyncio.TimeoutError:
+            return error(503, "The server is busy. Try again shortly.", 10)
+        try:
+            return await execute(code.source, uid)
+        finally:
+            slots.put_nowait(uid)
+    finally:
+        in_flight[client] -= 1
+        if not in_flight[client]:
+            del in_flight[client]
+
+
+async def execute(source: str, uid: int) -> dict:
+    workdir = tempfile.mkdtemp(prefix="run-", dir=RUN_DIR)
+    proc = None
+    try:
+        path = os.path.join(workdir, "main.phyk")
+        with open(path, "w", encoding="utf-8", errors="replace") as f:
+            f.write(source)
+        mpl_dir = os.path.join(workdir, ".mpl")
+        if MPL_CACHE:
+            shutil.copytree(MPL_CACHE, mpl_dir)
+        else:
+            os.mkdir(mpl_dir)
+        command = [*INTERPRETER, path]
+        identity = {}
+        if ISOLATED:
+            os.chown(workdir, uid, uid)
+            os.chown(path, uid, uid)
+            for root, _, files in os.walk(mpl_dir):
+                for name in ["", *files]:
+                    os.chown(os.path.join(root, name), uid, uid)
+            identity = dict(user=uid, group=uid, extra_groups=[], umask=0o077)
+            command = [
+                "prlimit",
+                f"--data={RUN_MEMORY_MB * 1024 * 1024}",
+                f"--cpu={RUN_TIMEOUT + 5}",
+                "--nproc=64",
+                "--nofile=256",
+                f"--fsize={16 * 1024 * 1024}",
+                "--core=0",
+                "--",
+            ] + command
+        proc = await asyncio.create_subprocess_exec(
+            *command,
+            cwd=workdir,
+            env=child_env(workdir),
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            start_new_session=True,
+            **identity,
+        )
+        out, err = bytearray(), bytearray()
+        note = await collect(proc, out, err)
+        await kill(proc, uid)
+        if not note and proc.returncode == -9:
+            note = "Killed: the program used too much memory"
+        stderr = err.decode(errors="replace")
+        if note:
+            stderr += ("\n" if stderr and stderr[-1] != "\n" else "") + note
+        return {"stdout": out.decode(errors="replace"), "stderr": stderr}
+    finally:
+        if proc is not None:
+            await kill(proc, uid)
+        await asyncio.to_thread(shutil.rmtree, workdir, ignore_errors=True)
+
+
+def child_env(workdir: str) -> dict:
+    env = {
+        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "HOME": workdir,
+        "TMPDIR": workdir,
+        "LANG": "C.UTF-8",
+        "MPLBACKEND": "Agg",
+        "MPLCONFIGDIR": os.path.join(workdir, ".mpl"),
+        "OMP_NUM_THREADS": "1",  # torch otherwise spawns a thread per core
+        "PYTHONUNBUFFERED": "1",  # keep partial output on timeout
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    if "PYTHONPATH" in os.environ:
+        env["PYTHONPATH"] = os.environ["PYTHONPATH"]
+    return env
+
+
+async def collect(proc, out: bytearray, err: bytearray) -> str:
+    """Read both pipes until exit, timeout or the output cap."""
+
+    async def drain(stream, buf) -> bool:
+        while chunk := await stream.read(8192):
+            buf += chunk[:MAX_OUTPUT - len(buf)]
+            if len(buf) >= MAX_OUTPUT:
+                return True
+        return False
+
+    pending = {
+        asyncio.create_task(drain(proc.stdout, out)),
+        asyncio.create_task(drain(proc.stderr, err)),
+    }
+    deadline = asyncio.get_running_loop().time() + RUN_TIMEOUT
+    try:
+        while pending:
+            remaining = deadline - asyncio.get_running_loop().time()
+            done, pending = await asyncio.wait(
+                pending, timeout=max(remaining, 0),
+                return_when=asyncio.FIRST_COMPLETED)
+            if not done:
+                return f"Timed out ({RUN_TIMEOUT}s limit)"
+            if any(task.result() for task in done):
+                return f"Output truncated ({MAX_OUTPUT // 1024} KB limit)"
+        # Pipes are closed; the process itself may still be alive.
+        try:
+            await asyncio.wait_for(
+                proc.wait(),
+                max(deadline - asyncio.get_running_loop().time(), 0.1))
+        except asyncio.TimeoutError:
+            return f"Timed out ({RUN_TIMEOUT}s limit)"
+        return ""
+    finally:
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+
+
+async def kill(proc, uid: int) -> None:
+    """Kill the program and anything it spawned, however it detached."""
+    if ISOLATED:
+        # kill(-1) as the run's uid signals all of its processes atomically,
+        # so a fork bomb cannot outrun it.
+        reaper = await asyncio.create_subprocess_exec(
+            "/bin/sh", "-c", "kill -KILL -1", user=uid, group=uid,
+            extra_groups=[], stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL)
+        await reaper.wait()
+    elif proc.returncode is None:
+        try:
+            os.killpg(proc.pid, 9)
+        except ProcessLookupError:
+            pass
+    # asyncio pauses a pipe whose buffer is full and then never sees it close,
+    # which makes wait() hang. Every writer is dead, so read what is left.
+    for stream in (proc.stdout, proc.stderr):
+        while await stream.read(65536):
+            pass
+    await proc.wait()

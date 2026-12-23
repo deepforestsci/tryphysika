@@ -1,0 +1,84 @@
+name: tryphysika
+
+services:
+  app:
+    image: ${REGISTRY:-ghcr.io/deepforestsci}/tryphysika-app:${TAG:-latest}
+    command: ["uvicorn", "server:app", "--uds", "/sock/app.sock"]
+    restart: unless-stopped
+    init: true
+    # Programs are untrusted: no network at all. Caddy connects over a unix
+    # socket in a directory that only root can enter.
+    network_mode: none
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # Used by the server to drop privileges and clean up; programs get none.
+    cap_add: [SETUID, SETGID, KILL, CHOWN, DAC_OVERRIDE]
+    environment:
+      RUN_DIR: /run/physika
+      MAX_CONCURRENT: ${MAX_CONCURRENT:-2}
+      RUN_TIMEOUT: ${RUN_TIMEOUT:-20}
+    volumes:
+      - sock:/sock
+    tmpfs:
+      - /run/physika:size=64m,mode=0711,noexec,nosuid,nodev
+      - /tmp:size=16m,mode=0755,noexec,nosuid,nodev
+      - /dev/shm:size=1m,mode=0755,noexec,nosuid,nodev
+    # Sized for a 2 GB / 2 vCPU host; leaves room for Caddy, sshd and dockerd.
+    mem_limit: 1300m
+    memswap_limit: 1800m
+    cpus: 1.7
+    pids_limit: 200
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import socket
+          s = socket.socket(socket.AF_UNIX); s.settimeout(3)
+          s.connect("/sock/app.sock")
+          s.sendall(b"GET /healthz HTTP/1.0\r\n\r\n")
+          assert b" 200 " in s.recv(64)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  caddy:
+    image: ${REGISTRY:-ghcr.io/deepforestsci}/tryphysika-caddy:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      RUN_PER_MINUTE: ${RUN_PER_MINUTE:-20}
+    volumes:
+      - sock:/sock:ro
+      - caddy_data:/data  # certificates: keep across deploys
+      - caddy_config:/config
+    mem_limit: 200m
+    cpus: 0.5
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+volumes:
+  sock:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,mode=0700"}
+  caddy_data:
+  caddy_config:

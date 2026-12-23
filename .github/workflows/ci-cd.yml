@@ -1,0 +1,128 @@
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never interrupt a deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  APP: ghcr.io/deepforestsci/tryphysika-app
+  CADDY: ghcr.io/deepforestsci/tryphysika-caddy
+  TAG: ${{ github.sha }}
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOMAIN: localhost
+      # 443 is already taken on GitHub's runners.
+      HTTP_PORT: 8080
+      HTTPS_PORT: 8443
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build app
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ env.APP }}:${{ env.TAG }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,scope=app,mode=max
+
+      - name: Build proxy
+        uses: docker/build-push-action@v7
+        with:
+          context: deploy/caddy
+          load: true
+          tags: ${{ env.CADDY }}:${{ env.TAG }}
+          cache-from: type=gha,scope=caddy
+          cache-to: type=gha,scope=caddy,mode=max
+
+      - name: Start the stack
+        run: docker compose -f deploy/compose.yaml up -d --wait --wait-timeout 90
+
+      - name: Hostile-program tests
+        timeout-minutes: 3
+        run: docker compose -f deploy/compose.yaml exec -T app python - < tests/isolation.py
+
+      - name: End-to-end tests
+        timeout-minutes: 3
+        run: python3 tests/smoke.py https://localhost:8443 --insecure
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f deploy/compose.yaml logs
+
+      # Pushes exactly the images tested above.
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$APP:$TAG"
+          docker push "$CADDY:$TAG"
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up SSH
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          USER_NAME: ${{ secrets.EC2_USER }}
+          KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          for name in HOST USER_NAME KEY KNOWN_HOSTS; do
+            [ -n "${!name}" ] || { echo "::error::A deploy secret is missing ($name). See README."; exit 1; }
+          done
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host production
+            HostName $HOST
+            User $USER_NAME
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+          EOF
+
+      - name: Deploy
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh production "mkdir -p /opt/tryphysika/releases/$TAG"
+          scp deploy/compose.yaml "production:/opt/tryphysika/releases/$TAG/"
+          scp deploy/deploy.sh production:/opt/tryphysika/deploy.sh.new
+          ssh production "mv /opt/tryphysika/deploy.sh.new /opt/tryphysika/deploy.sh"
+          printf '%s' "$TOKEN" | ssh production "/opt/tryphysika/deploy.sh $TAG ${{ github.actor }}"

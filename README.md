@@ -41,6 +41,8 @@ concurrent run).
     docker compose -f deploy/compose.yaml exec -T app python - < tests/isolation.py
     python3 tests/smoke.py https://localhost --insecure
 
+If ports 80 or 443 are taken, also export `HTTP_PORT` and `HTTPS_PORT`.
+
 ## Update Physika
 
 Change `PHYSIKA_REF` in the `Dockerfile` to the new commit and open a pull

@@ -1,0 +1,97 @@
+"""Hostile-program checks. Runs inside the app container:
+
+    docker compose exec -T app python - < tests/isolation.py
+
+Swaps the Physika interpreter for plain Python, i.e. assumes an attacker has
+already escaped the language, and checks what the sandbox still allows.
+"""
+import asyncio
+import sys
+import time
+
+sys.path.insert(0, "/app")
+import server  # noqa: E402
+
+server.INTERPRETER = [sys.executable]
+UID = server.FIRST_UID + 50  # not a uid the live server hands out
+
+
+def attempt(body: str) -> str:
+    return ("import os,socket,sys\ntry:\n    " + body.replace("\n", "\n    ")
+            + "\n    print('ALLOWED')\nexcept Exception as e:\n"
+            "    print('denied', type(e).__name__)\n")
+
+
+DENIED = {
+    "outbound network": "socket.create_connection(('1.1.1.1', 443), 3)",
+    "instance metadata":
+    "socket.create_connection(('169.254.169.254', 80), 3)",
+    "app socket": "socket.socket(socket.AF_UNIX).connect('/sock/app.sock')",
+    "regain root": "os.setuid(0)",
+    "signal server": "os.kill(1, 9)",
+    "write app code": "open('/app/server.py', 'a')",
+    "write /tmp": "open('/tmp/x', 'w')",
+    "write /dev/shm": "open('/dev/shm/x', 'w')",
+    "list other runs": "os.listdir('/run/physika')",
+    "read server env": "open('/proc/1/environ').read()",
+    "exhaust memory": "x = bytearray(900 * 1024 * 1024)",
+}
+
+
+def survivors() -> list[str]:
+    import glob
+    found = []
+    for path in glob.glob("/proc/[0-9]*/status"):
+        try:
+            text = open(path).read()
+        except OSError:
+            continue
+        if f"Uid:\t{UID}\t" in text and "State:\tZ" not in text:
+            found.append(path)
+    return found
+
+
+async def main() -> int:
+    failures = 0
+
+    def check(name, ok, detail=""):
+        nonlocal failures
+        failures += not ok
+        print("ok  " if ok else "FAIL", name, "" if ok else repr(detail))
+
+    r = await server.execute("import os; print(os.getuid())", UID)
+    check("runs as its own uid", r["stdout"] == f"{UID}\n", r)
+
+    r = await server.execute("import matplotlib.pyplot as p; p.plot([1])",
+                             UID)
+    check("plotting is quiet", r["stderr"] == "", r)
+
+    for name, body in DENIED.items():
+        r = await server.execute(attempt(body), UID)
+        check("denied: " + name, r["stdout"].startswith("denied"), r)
+
+    start = time.time()
+    r = await server.execute("while True: print('x' * 1000)", UID)
+    check("output capped", "truncated" in r["stderr"]
+          and len(r["stdout"]) <= server.MAX_OUTPUT
+          and time.time() - start < 5, r["stderr"])
+
+    server.RUN_TIMEOUT = 3
+    r = await server.execute("print('hi')\nwhile True: pass", UID)
+    check("timeout keeps partial output",
+          r["stdout"] == "hi\n" and "Timed out" in r["stderr"], r)
+
+    r = await server.execute(
+        "import os\nwhile True:\n  try: os.fork()\n  except OSError: pass",
+        UID)
+    check("fork bomb contained", "Timed out" in r["stderr"] and
+          not survivors(), (r, survivors()))
+
+    await server.execute(
+        "import os,time\nif os.fork() == 0:\n  os.setsid()\n"
+        "  [os.close(i) for i in range(3)]\n  time.sleep(60)", UID)
+    check("detached process killed", not survivors(), survivors())
+    return failures
+
+
+sys.exit(1 if asyncio.run(main()) else 0)

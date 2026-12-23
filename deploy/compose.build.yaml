@@ -1,0 +1,7 @@
+# Adds local builds:
+#   docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up --build
+services:
+  app:
+    build: ..
+  caddy:
+    build: ./caddy

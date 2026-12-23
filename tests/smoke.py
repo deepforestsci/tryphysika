@@ -46,7 +46,9 @@ def check(name, ok, detail=""):
 status, body, headers = request("/")
 check("home page", status == 200 and "Physika" in body, (status, body))
 check("security headers", "Strict-Transport-Security" in headers, headers)
-check("static files", request("/static/logo.png")[0] == 200)
+check("static files", all(
+    request("/static/" + name)[0] == 200
+    for name in ("logo.png", "favicon.ico", "apple-touch-icon.png")))
 
 status, body, _ = request("/run", 'x : ℝ = 2.0 * 21.0\nprint(x)\n')
 result = json.loads(body)

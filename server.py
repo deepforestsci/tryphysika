@@ -225,6 +225,7 @@ async def collect(proc, out: bytearray, err: bytearray) -> str:
     finally:
         for task in pending:
             task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
 
 
 async def kill(proc, uid: int) -> None:
@@ -241,5 +242,10 @@ async def kill(proc, uid: int) -> None:
         try:
             os.killpg(proc.pid, 9)
         except ProcessLookupError:
+            pass
+    # asyncio pauses a pipe whose buffer is full and then never sees it close,
+    # which makes wait() hang. Every writer is dead, so read what is left.
+    for stream in (proc.stdout, proc.stderr):
+        while await stream.read(65536):
             pass
     await proc.wait()

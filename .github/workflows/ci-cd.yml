@@ -58,9 +58,11 @@ jobs:
         run: docker compose -f deploy/compose.yaml up -d --wait --wait-timeout 90
 
       - name: Hostile-program tests
+        timeout-minutes: 3
         run: docker compose -f deploy/compose.yaml exec -T app python - < tests/isolation.py
 
       - name: End-to-end tests
+        timeout-minutes: 3
         run: python3 tests/smoke.py https://localhost:8443 --insecure
 
       - name: Logs

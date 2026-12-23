@@ -76,6 +76,15 @@ async def main() -> int:
           and len(r["stdout"]) <= server.MAX_OUTPUT
           and time.time() - start < 5, r["stderr"])
 
+    # Filling the pipe faster than it is read used to hang the run forever.
+    flood = "import os\nwhile True: os.write(1, b'x' * 1_000_000)"
+    try:
+        for _ in range(15):
+            await asyncio.wait_for(server.execute(flood, UID), 10)
+        check("output flood never hangs", True)
+    except asyncio.TimeoutError:
+        check("output flood never hangs", False, "hung")
+
     server.RUN_TIMEOUT = 3
     r = await server.execute("print('hi')\nwhile True: pass", UID)
     check("timeout keeps partial output",

@@ -87,7 +87,7 @@ def home():
 
 @app.get("/healthz")
 async def healthz():
-    return {"status": "ok"}
+    return {"status": "ok", "physika": os.environ.get("PHYSIKA_REF")}
 
 
 @app.post("/run")

@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Deploys new commits on Physika's main. Off the hour, when GitHub is busiest.
+  schedule:
+    - cron: "7,22,37,52 * * * *"
 
 permissions:
   contents: read
@@ -17,11 +20,47 @@ concurrency:
 env:
   APP: ghcr.io/deepforestsci/tryphysika-app
   CADDY: ghcr.io/deepforestsci/tryphysika-caddy
-  TAG: ${{ github.sha }}
 
 jobs:
+  plan:
+    name: Pick versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      physika: ${{ steps.versions.outputs.physika }}
+      tag: ${{ steps.versions.outputs.tag }}
+      # A scheduled run stops here if this exact pair of commits was already
+      # tried, so a broken Physika commit fails once and not every 15 minutes.
+      build: ${{ github.event_name != 'schedule' || steps.attempted.outputs.cache-hit != 'true' }}
+    steps:
+      - id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          physika=$(gh api repos/deepforestsci/physika/commits/main --jq .sha)
+          [[ $physika =~ ^[0-9a-f]{40}$ ]]
+          tag=${GITHUB_SHA::12}-${physika::12}
+          echo "physika=$physika" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Physika [\`${physika::12}\`](https://github.com/deepforestsci/physika/commit/$physika), release \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "$tag" > attempted
+      - id: attempted
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@v6
+        with:
+          path: attempted
+          key: attempted-${{ steps.versions.outputs.tag }}
+          lookup-only: true
+      - if: github.ref == 'refs/heads/main' && steps.attempted.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: attempted
+          key: attempted-${{ steps.versions.outputs.tag }}
+
   build:
     name: Build and test
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -29,6 +68,7 @@ jobs:
       packages: write
     env:
       DOMAIN: localhost
+      TAG: ${{ needs.plan.outputs.tag }}
       # 443 is already taken on GitHub's runners.
       HTTP_PORT: 8080
       HTTPS_PORT: 8443
@@ -40,6 +80,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          build-args: PHYSIKA_REF=${{ needs.plan.outputs.physika }}
           load: true
           tags: ${{ env.APP }}:${{ env.TAG }}
           cache-from: type=gha,scope=app
@@ -61,6 +102,10 @@ jobs:
         timeout-minutes: 3
         run: docker compose -f deploy/compose.yaml exec -T app python - < tests/isolation.py
 
+      - name: Physika examples
+        timeout-minutes: 3
+        run: docker compose -f deploy/compose.yaml exec -T app python - < tests/examples.py
+
       - name: End-to-end tests
         timeout-minutes: 3
         run: python3 tests/smoke.py https://localhost:8443 --insecure
@@ -79,7 +124,7 @@ jobs:
 
   deploy:
     name: Deploy
-    needs: build
+    needs: [plan, build]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -89,6 +134,8 @@ jobs:
     concurrency:
       group: production
       cancel-in-progress: false
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
 

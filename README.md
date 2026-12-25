@@ -45,8 +45,13 @@ If ports 80 or 443 are taken, also export `HTTP_PORT` and `HTTPS_PORT`.
 
 ## Update Physika
 
-Change `PHYSIKA_REF` in the `Dockerfile` to the new commit and open a pull
-request.
+Nothing to do: every 15 minutes the workflow checks Physika's `main`, and builds,
+tests and deploys any new commit. If the tests fail, the site stays on the old
+version until the next Physika commit or a manual run of the workflow.
+
+`https://tryphysika.com/healthz` shows the Physika commit that is live. GitHub
+pauses the schedule after 60 days without activity in this repository; re-enable
+it from the Actions tab.
 
 ## Deployment
 

@@ -329,10 +329,7 @@ $("import-files").onchange = async (e) => {
       problems.push(`${item.name} is too long to run here.`);
       continue;
     }
-    // Importing the same file twice opens the first copy.
-    last =
-      files.find((f) => f.name === item.name && f.code === code) ??
-      addFile(item.name, code);
+    last = addFile(item.name, code); // numbered if the name is taken
     if (!last) return; // no room, and addFile said so
   }
   if (last) {

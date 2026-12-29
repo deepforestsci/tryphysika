@@ -11,7 +11,8 @@
   --red: #b3261e;
   --mono: "JetBrains Mono Variable", monospace;
   --page: #f2f7fd;
-  --glow: #d5ebff;
+  --glow: radial-gradient(ellipse at 50% -10%, #d5ebff 0, transparent 55%);
+  --panel: var(--surface);
   --surface: white;
   --soft: #f0f5fc;
   --hover: #e3efff;
@@ -49,7 +50,10 @@
   --green: #6fcf9f;
   --red: #ff9d94;
   --page: #0d0e10;
-  --glow: #4a4d55;
+  --glow:
+    radial-gradient(ellipse at 100% 105%, #1d2f4f 0, transparent 60%),
+    radial-gradient(ellipse at 0% 0%, #18233a 0, transparent 45%);
+  --panel: #17191dd9; /* lets a little of the glow through */
   --surface: #17191d;
   --soft: #1f2126;
   --hover: #24272d;
@@ -91,9 +95,7 @@ body {
   font:
     600 14px "Manrope Variable",
     sans-serif;
-  background:
-    radial-gradient(ellipse at 50% -10%, var(--glow) 0, transparent 55%),
-    var(--page);
+  background: var(--glow), var(--page);
 }
 button,
 input {
@@ -260,10 +262,13 @@ main {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 20px;
   box-shadow: 0 6px 22px var(--shadow-soft);
+}
+#files {
+  background: var(--surface); /* it slides over the page on phones */
 }
 .bar {
   flex: none;
@@ -597,7 +602,7 @@ input.rename {
 }
 .cm-editor .cm-gutters {
   border: 0;
-  background: var(--surface);
+  background: none;
   color: var(--faint);
 }
 .cm-editor .cm-lineNumbers .cm-gutterElement {

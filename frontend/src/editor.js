@@ -4,6 +4,9 @@ import {
   closeBrackets,
   closeBracketsKeymap,
   completionKeymap,
+  completionStatus,
+  insertBracket,
+  insertCompletionText,
   startCompletion,
 } from "@codemirror/autocomplete";
 import {
@@ -11,6 +14,7 @@ import {
   history,
   historyKeymap,
   indentWithTab,
+  insertNewlineAndIndent,
 } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -20,8 +24,9 @@ import {
   indentUnit,
   StreamLanguage,
   syntaxHighlighting,
+  syntaxTree,
 } from "@codemirror/language";
-import { EditorState, Prec } from "@codemirror/state";
+import { Compartment, EditorState, Prec } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -32,47 +37,53 @@ import {
   placeholder,
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
+import {
+  inSuperscript,
+  superscripts,
+  toggleSuperscript,
+} from "./superscript.js";
 
-const words = (s) => new Set(s.split(" "));
-// From editors/nvim/syntax/physika.vim in the Physika repository.
-const keywords = words("def class return if else for from import");
-const types = words("R Z N C Symbol Function Equation string list");
-const builtins = words(
-  "exp log sin cos sqrt abs sum mean real floor erfc roll zeros gelu gt le arange mod mask_select masked_scatter concat reshape eigvalsh eigvecsh diag_embed fft ifft fft2 ifft2 fftn ifftn rfft irfft grad diff subs lambdify symbolic_solve print simulate animate",
-);
+// Physika's own words: see samples/symbols.py.
+let keywords = new Set(["this"]);
+let types = new Set();
+let functions = new Map();
 
-const physika = StreamLanguage.define({
-  startState: () => ({ defining: false }),
-  token(stream, state) {
-    if (stream.eatSpace()) return null;
-    if (stream.match(/^#.*/)) return "comment";
-    if (stream.match(/^("[^"]*"?|'[^']*'?)/)) return "string";
-    if (stream.match(/^\d+(\.\d+)?([eE][+-]?\d+)?j?/)) return "number";
-    if (stream.match(/^[ℝℤℕℂ]/)) return "typeName";
-    if (stream.match(/^[∇∑𝒩𝒰ℬ]/u)) return "builtin";
-    const word = stream.match(/^[\p{L}_][\p{L}\p{N}\p{M}_]*/u)?.[0];
-    if (word) {
-      const defining = state.defining;
-      state.defining = word === "def" || word === "class";
-      if (keywords.has(word)) return "keyword";
-      if (defining) return "definition";
-      if (word === "this") return "keyword";
-      if (types.has(word)) return "typeName";
-      if (builtins.has(word)) return "builtin";
-      return "variableName";
-    }
-    stream.next();
-    return "operator";
-  },
-  tokenTable: {
-    builtin: t.standard(t.function(t.variableName)),
-    definition: t.definition(t.function(t.variableName)),
-  },
-  languageData: {
-    commentTokens: { line: "#" },
-    closeBrackets: { brackets: ["(", "[", '"', "'"] },
-  },
-});
+// Made again when the words arrive, so that the code is coloured again.
+const language = new Compartment();
+const physika = () =>
+  StreamLanguage.define({
+    startState: () => ({ defining: false }),
+    token(stream, state) {
+      if (stream.eatSpace()) return null;
+      if (stream.match(/^#.*/)) return "comment";
+      if (stream.match(/^("[^"]*"?|'[^']*'?)/)) return "string";
+      if (stream.match(/^\d+(\.\d+)?([eE][+-]?\d+)?j?/)) return "number";
+      if (stream.match(/^[ℝℤℕℂ]/)) return "typeName";
+      if (stream.match(/^[∇∑𝒩𝒰ℬ]/u)) return "function";
+      const word = stream.match(/^[\p{L}_][\p{L}\p{N}\p{M}_]*/u)?.[0];
+      if (word) {
+        const defining = state.defining;
+        state.defining = word === "def" || word === "class";
+        if (keywords.has(word))
+          return /^\p{Lu}/u.test(word) ? "typeName" : "keyword";
+        if (defining) return "definition";
+        if (types.has(word)) return "typeName";
+        if (functions.has(word)) return "function";
+        return "variableName";
+      }
+      stream.next();
+      return "operator";
+    },
+    tokenTable: {
+      // Not "builtin", which CodeMirror already uses for something else.
+      function: t.standard(t.function(t.variableName)),
+      definition: t.definition(t.function(t.variableName)),
+    },
+    languageData: {
+      commentTokens: { line: "#" },
+      closeBrackets: { brackets: ["(", "[", '"', "'"] },
+    },
+  });
 
 const colors = HighlightStyle.define([
   { tag: t.comment, color: "var(--code-comment)", fontStyle: "italic" },
@@ -108,6 +119,37 @@ const symbolCompletion = (context) => {
   return { from: typed.from, options: suggestions, validFor: /^\\\w*$/ };
 };
 
+const insertCall = (view, { label }, from, to) => {
+  view.dispatch(insertCompletionText(view.state, label, from, to));
+  if (view.state.sliceDoc(from + label.length).startsWith("(")) return;
+  const brackets = insertBracket(view.state, "(");
+  if (brackets) view.dispatch(brackets);
+};
+
+// After two letters, or at any point with Ctrl+Space.
+const functionCompletion = (context) => {
+  const typed = context.matchBefore(/[\p{L}_][\p{L}\p{N}\p{M}_]*/u) ?? {
+    from: context.pos,
+    text: "",
+  };
+  const { state, explicit } = context;
+  if (typed.text.length < 2 && !explicit) return null;
+  if (state.sliceDoc(Math.max(0, typed.from - 1), typed.from) === "\\")
+    return null; // \sum
+  const place = syntaxTree(state).resolveInner(context.pos, -1).name;
+  if (/comment|string|definition/i.test(place)) return null;
+  // The visitor's own name, used elsewhere too.
+  const names =
+    state.doc.toString().match(/[\p{L}_][\p{L}\p{N}\p{M}_]*/gu) ?? [];
+  if (!explicit && names.filter((name) => name === typed.text).length > 1)
+    return null;
+  const start = typed.text.toLowerCase();
+  const options = [...functions]
+    .filter(([name]) => name.toLowerCase().startsWith(start))
+    .map(([label, detail]) => ({ label, detail, apply: insertCall }));
+  return options.length ? { from: typed.from, options, filter: false } : null;
+};
+
 const indentAfterColon = (context, pos) => {
   const line = context.lineAt(pos, -1);
   const previous = line.text.trim()
@@ -120,18 +162,40 @@ const indentAfterColon = (context, pos) => {
   return indent + (/:\s*(#.*)?$/.test(previous.text) ? 4 : 0);
 };
 
-export function createEditor(parent, { onChange, onRun }) {
+export function createEditor(
+  parent,
+  { onChange, onRun, onSuperscript, onMissing },
+) {
   const createState = (doc) =>
     EditorState.create({
       doc,
       extensions: [
-        placeholder("Write your Physika program here. Type \\ for symbols."),
+        placeholder(
+          "Write your Physika program here. Type \\ for symbols, or press Ctrl+Space for functions.",
+        ),
         Prec.highest(
           keymap.of([
             { key: "Mod-Enter", run: () => (onRun(), true) },
             { key: "Ctrl-Enter", run: () => (onRun(), true) },
+            // After a whole name, Enter is a new line, not a longer name.
+            {
+              key: "Enter",
+              run: (view) => {
+                const { head } = view.state.selection.main;
+                const line = view.state.doc.lineAt(head);
+                const name = /[\p{L}_][\p{L}\p{N}\p{M}_]*$/u.exec(
+                  line.text.slice(0, head - line.from),
+                )?.[0];
+                return (
+                  completionStatus(view.state) === "active" &&
+                  functions.has(name) &&
+                  insertNewlineAndIndent(view)
+                );
+              },
+            },
           ]),
         ),
+        superscripts({ onSuperscript, onMissing }),
         lineNumbers(),
         highlightActiveLine(),
         highlightActiveLineGutter(),
@@ -141,8 +205,11 @@ export function createEditor(parent, { onChange, onRun }) {
         indentOnInput(),
         bracketMatching(),
         closeBrackets(),
-        autocompletion({ override: [symbolCompletion], icons: false }),
-        physika,
+        autocompletion({
+          override: [symbolCompletion, functionCompletion],
+          icons: false,
+        }),
+        language.of(physika()),
         syntaxHighlighting(colors),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({
@@ -171,6 +238,7 @@ export function createEditor(parent, { onChange, onRun }) {
       // A new state, so that undo cannot bring back another program's text.
       view.setState(createState(text));
       view.scrollDOM.scrollTop = 0;
+      onSuperscript(inSuperscript(view.state));
     },
     // The font size changed.
     measure() {
@@ -184,6 +252,16 @@ export function createEditor(parent, { onChange, onRun }) {
       view.dispatch(view.state.replaceSelection("\\"));
       view.focus();
       startCompletion(view);
+    },
+    setWords(words) {
+      keywords = new Set(["this", ...words.keywords]);
+      types = new Set(words.types);
+      functions = new Map(words.functions.map((f) => [f.name, f.meaning]));
+      view.dispatch({ effects: language.reconfigure(physika()) });
+    },
+    toggleSuperscript() {
+      toggleSuperscript(view, onMissing);
+      view.focus();
     },
     insert(text) {
       view.dispatch(view.state.replaceSelection(text));

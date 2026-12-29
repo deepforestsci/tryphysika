@@ -15,8 +15,9 @@ Code for [tryphysika.com](https://tryphysika.com), an online playground for
 - `samples/catalog.json`: the example programs. Their code is read from Physika's
   own docs and examples when the image is built, so it always matches the version
   that runs it.
-- `samples/symbols.py`: the editor's symbol picker. It asks Physika's lexer which
-  symbols exist, so new ones appear without changes here.
+- `samples/symbols.py`: the editor's symbols, superscripts, keywords and built-in
+  functions. It asks Physika's own lexer and code generator what exists, so new
+  ones appear without changes here.
 - `sandbox/`: code that runs next to user programs. It turns `plt.show()` into
   images.
 - `deploy/caddy/Dockerfile`: the web image.

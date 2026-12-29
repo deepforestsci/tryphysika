@@ -24,6 +24,7 @@ import {
   Search,
   Settings,
   Sun,
+  Superscript,
   Trash2,
   X,
 } from "lucide";
@@ -45,6 +46,7 @@ import {
 } from "./files.js";
 import { showIdle, showResult, showRunning } from "./output.js";
 import { setUpSettings } from "./settings.js";
+import { setSuperscripts } from "./superscript.js";
 import "./style.css";
 
 const icons = {
@@ -70,6 +72,7 @@ const icons = {
   settings: Settings,
   smaller: Minus,
   sun: Sun,
+  superscript: Superscript,
   system: Monitor,
   trash: Trash2,
 };
@@ -110,6 +113,12 @@ $("run-key").textContent = mac ? "⌘↵" : "Ctrl ↵";
 $("run").title += mac ? " (⌘↵)" : " (Ctrl+Enter)";
 $("search-key").textContent = mac ? "⌘K" : "Ctrl K";
 $("new-key").textContent = mac ? "⇧⌘↵" : "Ctrl⇧↵";
+// Works in the editor, which handles it: see superscript.js.
+$("superscript").title += mac ? " (⌘.)" : " (Ctrl+.)";
+$("superscript").setAttribute(
+  "aria-keyshortcuts",
+  mac ? "Meta+." : "Control+.",
+);
 
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
@@ -152,7 +161,12 @@ let files = listFiles();
 let current = null;
 
 const title = $("title");
-const editor = createEditor($("editor"), { onChange: edit, onRun: run });
+const editor = createEditor($("editor"), {
+  onChange: edit,
+  onRun: run,
+  onSuperscript: (on) => $("superscript").setAttribute("aria-pressed", on),
+  onMissing: (c) => toast(`Physika has no superscript ${c}.`),
+});
 setUpSettings(editor.measure);
 
 const edited = () => editor.code !== current.code;
@@ -596,11 +610,18 @@ function toggleGreek(show) {
   $("greek-toggle").setAttribute("aria-expanded", show);
 }
 
+$("superscript").onclick = () => {
+  toggleGreek(false);
+  editor.toggleSuperscript();
+};
+
 // The list comes from Physika itself: see samples/symbols.py.
 async function loadSymbols() {
   const response = await fetch("/symbols");
   if (!response.ok) return;
-  const { buttons, greek, other } = await response.json();
+  const { buttons, greek, other, superscripts, words } = await response.json();
+  setSuperscripts(superscripts);
+  editor.setWords(words);
   setSymbols([...buttons, ...greek.small, ...greek.capital, ...other]);
   $("symbols").prepend(...buttons.map(symbolButton));
   for (const letters of [greek.small, greek.capital]) {

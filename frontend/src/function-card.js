@@ -1,5 +1,8 @@
 // What a built-in function does: shown on hover, and next to the suggestions.
 // The text comes from the code behind it: see samples/functions.py.
+import { createElement, ExternalLink } from "lucide";
+import { siGithub, siPython, siPytorch, siSympy } from "simple-icons";
+
 function element(name, className, ...children) {
   const node = document.createElement(name);
   if (className) node.className = className;
@@ -14,12 +17,25 @@ const prose = (text) =>
     .map((part, i) => (i % 2 ? element("code", "", part) : part))
     .filter(Boolean);
 
-function link(text, href) {
-  const a = element("a", "", text, element("span", "", " ↗"));
+function logo({ path }) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(document.createElementNS(svg.namespaceURI, "path"));
+  svg.firstChild.setAttribute("d", path);
+  return svg;
+}
+const logos = { PyTorch: siPytorch, SymPy: siSympy, Python: siPython };
+
+function link(icon, text, href) {
+  const out = createElement(ExternalLink);
+  out.classList.add("out");
+  out.setAttribute("aria-hidden", "true");
+  const a = element("a", "", logo(icon), text, out);
   a.href = href;
   a.target = "_blank";
   a.rel = "noopener";
-  a.lastChild.setAttribute("aria-hidden", "true");
   return a;
 }
 
@@ -53,9 +69,11 @@ export function functionCard(info) {
       element("pre", "", example),
     );
   const links = element("div", "function-links");
-  if (docs) links.append(link(`${library} docs`, docs));
+  if (docs) links.append(link(logos[library], `${library} docs`, docs));
   if (source)
-    links.append(link(library ? "View in Physika" : "View definition", source));
+    links.append(
+      link(siGithub, library ? "View in Physika" : "View definition", source),
+    );
   if (links.childNodes.length) card.append(links);
   // A click must not take the cursor out of the code, which closes the card.
   card.onmousedown = (e) => e.preventDefault();

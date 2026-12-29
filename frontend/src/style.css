@@ -663,7 +663,7 @@ input.rename {
   margin: 0 0 9px;
 }
 .function-card > :last-child {
-  margin-bottom: 0;
+  margin: 12px 0 0;
 }
 .function-title,
 .function-card :is(code, pre, dt) {
@@ -699,15 +699,31 @@ input.rename {
 .function-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 8px;
 }
 .function-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--blue-soft);
   color: var(--blue-text);
   font-weight: 700;
   text-decoration: none;
 }
 .function-links a:hover {
-  text-decoration: underline;
+  background: var(--hover-strong);
+}
+.function-links svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.function-links .out {
+  width: 13px;
+  height: 13px;
+  opacity: 0.7;
 }
 .symbol-bar {
   position: relative;

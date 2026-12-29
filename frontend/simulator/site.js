@@ -1,4 +1,5 @@
-// Adds the site's navigation to Physika Simulator's game library.
+// Adds the site's navigation to Physika Simulator's game library, and removes
+// the loading screen (loading.html) once the library is on the page.
 // deploy/caddy/Dockerfile loads this into the simulator's page.
 const links = [
   ["Playground", "/"],
@@ -29,3 +30,22 @@ const place = () => {
 };
 new MutationObserver(place).observe(menu, { childList: true });
 place();
+
+// Modules run in order, so the simulator has started by now, or it has failed.
+const loading = document.getElementById("loading");
+if (menu.querySelector(".m-bar")) {
+  await Promise.race([
+    document.fonts.ready,
+    new Promise((done) => setTimeout(done, 1000)),
+  ]);
+  loading.classList.add("done");
+  setTimeout(() => loading.remove(), 400);
+} else {
+  loading.classList.add("failed");
+  loading.querySelector("small").textContent =
+    "The simulator could not start. Check your connection, and that WebGL is turned on in your browser.";
+  const retry = document.createElement("button");
+  retry.textContent = "Try again";
+  retry.onclick = () => location.reload();
+  loading.append(retry);
+}

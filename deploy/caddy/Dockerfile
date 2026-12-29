@@ -13,8 +13,11 @@ ADD https://github.com/vsaravind01/worldgame/archive/${SIMULATOR_REF}.tar.gz /tm
 RUN tar -xzf /tmp/src.tar.gz --strip-components=1 && npm ci
 RUN npx vite build --base=/simulator/ --assetsInlineLimit=0 --outDir=/out
 COPY frontend/simulator/ /out/
-RUN sed -i 's#</head>#<link rel="stylesheet" href="/simulator/nav.css"></head>#; s#</body>#<script type="module" src="/simulator/nav.js"></script></body>#' /out/index.html \
-    && grep -q nav.css /out/index.html && grep -q nav.js /out/index.html
+RUN sed -i -e 's#</head>#<link rel="stylesheet" href="/simulator/site.css"></head>#' \
+        -e 's#</body>#<script type="module" src="/simulator/site.js"></script></body>#' \
+        -e '/<body>/r /out/loading.html' /out/index.html \
+    && rm /out/loading.html \
+    && for part in site.css site.js 'id="loading"'; do grep -q "$part" /out/index.html || exit 1; done
 
 FROM node:24-slim AS playground
 WORKDIR /src

@@ -1,0 +1,140 @@
+/* Must outrank the simulator's own rules for nav elements. */
+#menu .site-nav {
+  position: static;
+  transform: none;
+  display: flex;
+  gap: 5px;
+}
+#menu .site-nav a {
+  padding: 11px 16px;
+  border-radius: 10px;
+  color: #4a586b;
+  font-weight: 750;
+  text-decoration: none;
+}
+#menu .site-nav a:hover {
+  background: #e3efff;
+  color: #115edb;
+}
+#menu .site-nav a[aria-current] {
+  background: #e6f0ff;
+  color: #1463df;
+}
+#menu .site-nav a:focus-visible {
+  outline: 3px solid #1463df;
+}
+@media (max-width: 760px) {
+  #menu .m-bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 0 6px;
+  }
+  #menu .site-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+  #menu .site-nav a {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}
+
+/* Loading screen. It covers the simulator's controls, which are empty until its
+   script runs. The script keeps the page busy, so animate only transform and
+   opacity: those keep moving. The doubled id outranks the library's own rule
+   that hides everything else on the page. */
+#loading#loading {
+  visibility: visible !important;
+  position: fixed;
+  z-index: 101;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 0, #d5ebff, transparent 65%) #f2f7fd;
+  color: #17263e;
+  text-align: center;
+  transition: opacity 0.35s;
+}
+#loading#loading.done {
+  opacity: 0;
+  pointer-events: none;
+}
+/* A quick load finishes before these appear, so they never flicker. */
+#loading > * {
+  animation: loading-in 0.4s 0.15s both;
+}
+#loading .orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 136px;
+  height: 136px;
+  border: 2px solid #cfe0f5;
+  border-radius: 50%;
+}
+#loading .orbit img {
+  border-radius: 50%;
+  background: #fce99b;
+}
+#loading .orbit::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid transparent;
+  border-top-color: #1964df;
+  border-radius: 50%;
+  rotate: -45deg;
+  animation: loading-spin 1.6s linear infinite;
+}
+#loading .orbit::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  background: radial-gradient(circle at 50% 7px, #1964df 6.5px, transparent 7px);
+  animation: loading-spin 1.6s linear infinite;
+}
+#loading p {
+  margin: 28px 0 6px;
+  color: inherit;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+#loading small {
+  max-width: 340px;
+  color: #5b6c84;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#loading button {
+  margin-top: 20px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #1964df;
+  color: #fff;
+  font-weight: 700;
+}
+#loading.failed .orbit::before,
+#loading.failed .orbit::after {
+  display: none;
+}
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading .orbit::before,
+  #loading .orbit::after {
+    animation: none;
+  }
+}

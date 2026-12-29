@@ -21,7 +21,7 @@ import {
   Trash2,
   X,
 } from "lucide";
-import { createEditor, symbols } from "./editor.js";
+import { createEditor, setSymbols } from "./editor.js";
 import {
   baseName,
   EXTENSION,
@@ -99,7 +99,10 @@ $("search-key").textContent = mac ? "⌘K" : "Ctrl K";
 $("new-key").textContent = mac ? "⇧⌘↵" : "Ctrl⇧↵";
 
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape") toggleFiles(false);
+  if (e.key === "Escape") {
+    toggleFiles(false);
+    toggleGreek(false);
+  }
   if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey || e.isComposing) return;
   // On a non-Latin keyboard, go by where the key is.
   const key =
@@ -560,17 +563,48 @@ addEventListener(
 
 // ---- Symbols ---------------------------------------------------------------
 
-for (const [symbol, name, meaning] of symbols) {
+function symbolButton({ symbol, name, meaning }) {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = symbol;
+  // A power on its own is hard to read.
+  button.textContent = (/^[\p{Lm}\p{No}⁻]/u.test(symbol) ? "x" : "") + symbol;
   button.title = `${meaning} (or type \\${name})`;
   button.setAttribute("aria-label", "Insert " + meaning);
-  // Keep the cursor where it is in the editor.
-  button.onmousedown = (e) => e.preventDefault();
-  button.onclick = () => editor.insert(symbol);
-  $("symbols").append(button);
+  button.onclick = () => {
+    toggleGreek(false);
+    editor.insert(symbol);
+  };
+  return button;
 }
+
+function toggleGreek(show) {
+  $("greek").hidden = !show;
+  $("greek-toggle").setAttribute("aria-expanded", show);
+}
+
+// The list comes from Physika itself: see samples/symbols.py.
+async function loadSymbols() {
+  const response = await fetch("/symbols");
+  if (!response.ok) return;
+  const { buttons, greek, other } = await response.json();
+  setSymbols([...buttons, ...greek.small, ...greek.capital, ...other]);
+  $("greek-toggle").after(...buttons.map(symbolButton));
+  for (const letters of [greek.small, greek.capital]) {
+    const row = document.createElement("div");
+    row.append(...letters.map(symbolButton));
+    $("greek").append(row);
+  }
+  document.querySelector(".symbol-bar").hidden = false;
+}
+loadSymbols().catch(() => {}); // the bar stays hidden
+
+$("greek-toggle").onclick = () => toggleGreek($("greek").hidden);
+// Keep the cursor where it is in the editor.
+for (const area of ["symbols", "greek"])
+  $(area).onmousedown = (e) => e.preventDefault();
+addEventListener("pointerdown", (e) => {
+  if (!e.target.closest(".symbol-bar")) toggleGreek(false);
+});
 
 // ---- Running ---------------------------------------------------------------
 

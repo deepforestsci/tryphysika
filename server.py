@@ -48,6 +48,7 @@ FIRST_UID = 20001
 MPL_CACHE = os.environ.get("MPLCONFIGDIR")  # prebuilt font cache
 HERE = Path(__file__).resolve().parent
 SAMPLES = os.environ.get("SAMPLES", HERE / "samples.json")
+SYMBOLS = os.environ.get("SYMBOLS", HERE / "symbols.json")
 INTERPRETER = [sys.executable, "-m", "physika.execute"]
 
 # Switching uid needs root. Without it (local development) programs run as
@@ -90,6 +91,11 @@ async def invalid(_: Request, __: RequestValidationError):
 @app.get("/samples")
 def samples():
     return FileResponse(SAMPLES, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/symbols")
+def symbols():
+    return FileResponse(SYMBOLS, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/healthz")

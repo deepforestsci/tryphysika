@@ -31,7 +31,8 @@ RUN mkdir -p /opt/physika /opt/mpl \
     && chmod -R a+rX /opt/physika /opt/mpl
 
 COPY samples /tmp/samples
-RUN python /tmp/samples/build.py /opt/physika samples.json
+RUN python /tmp/samples/build.py /opt/physika samples.json \
+    && python /tmp/samples/symbols.py symbols.json
 COPY sandbox ./sandbox
 COPY server.py ./
 ENV PHYSIKA_REF=${PHYSIKA_REF}

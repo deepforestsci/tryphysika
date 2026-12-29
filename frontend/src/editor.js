@@ -4,6 +4,7 @@ import {
   closeBrackets,
   closeBracketsKeymap,
   completionKeymap,
+  startCompletion,
 } from "@codemirror/autocomplete";
 import {
   defaultKeymap,
@@ -124,7 +125,7 @@ export function createEditor(parent, { onChange, onRun }) {
     EditorState.create({
       doc,
       extensions: [
-        placeholder("Write your Physika program here"),
+        placeholder("Write your Physika program here. Type \\ for symbols."),
         Prec.highest(
           keymap.of([
             { key: "Mod-Enter", run: () => (onRun(), true) },
@@ -173,6 +174,12 @@ export function createEditor(parent, { onChange, onRun }) {
     },
     focus() {
       view.focus();
+    },
+    // As if the visitor had typed the backslash.
+    suggestSymbols() {
+      view.dispatch(view.state.replaceSelection("\\"));
+      view.focus();
+      startCompletion(view);
     },
     insert(text) {
       view.dispatch(view.state.replaceSelection(text));

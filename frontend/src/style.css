@@ -550,32 +550,35 @@ input.rename {
 #symbols {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 3px;
   padding: 9px 12px;
 }
-#symbols p {
-  align-self: center;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-#symbols code {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--blue-soft);
-  color: var(--blue-text);
-  font: 700 13px var(--mono);
+#symbols div {
+  display: contents;
 }
 :is(#symbols, #greek) button {
   flex: none;
-  width: 33px;
+  width: 31px;
   height: 33px;
   padding: 0;
   border: 1px solid #d5e0ed;
   border-radius: 9px;
   font: 600 15px var(--mono);
   color: #56677f;
+}
+#symbols #all-symbols {
+  gap: 6px;
+  width: auto;
+  padding: 0 10px 0 6px;
+  font:
+    700 13px "Manrope Variable",
+    sans-serif;
+}
+#all-symbols kbd {
+  display: block;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+  font: 700 13px var(--mono);
 }
 #symbols #greek-toggle {
   width: 42px;
@@ -908,8 +911,15 @@ details pre {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  #symbols p {
-    display: none;
+  /* The rest scrolls; these stay in reach. */
+  #symbols div {
+    display: flex;
+    gap: 4px;
+    position: sticky;
+    right: -12px;
+    margin-right: -12px;
+    padding: 0 12px 0 6px;
+    background: white;
   }
 }
 @media (max-width: 380px) {

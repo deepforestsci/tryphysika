@@ -588,7 +588,7 @@ async function loadSymbols() {
   if (!response.ok) return;
   const { buttons, greek, other } = await response.json();
   setSymbols([...buttons, ...greek.small, ...greek.capital, ...other]);
-  $("greek-toggle").after(...buttons.map(symbolButton));
+  $("symbols").prepend(...buttons.map(symbolButton));
   for (const letters of [greek.small, greek.capital]) {
     const row = document.createElement("div");
     row.append(...letters.map(symbolButton));
@@ -599,6 +599,10 @@ async function loadSymbols() {
 loadSymbols().catch(() => {}); // the bar stays hidden
 
 $("greek-toggle").onclick = () => toggleGreek($("greek").hidden);
+$("all-symbols").onclick = () => {
+  toggleGreek(false);
+  editor.suggestSymbols();
+};
 // Keep the cursor where it is in the editor.
 for (const area of ["symbols", "greek"])
   $(area).onmousedown = (e) => e.preventDefault();

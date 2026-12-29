@@ -5,6 +5,7 @@
 Uses up this machine's per-minute run allowance.
 """
 import json
+import re
 import ssl
 import sys
 import urllib.error
@@ -47,8 +48,22 @@ status, body, headers = request("/")
 check("home page", status == 200 and "Physika" in body, (status, body))
 check("security headers", "Strict-Transport-Security" in headers, headers)
 check("static files", all(
-    request("/static/" + name)[0] == 200
+    request("/" + name)[0] == 200
     for name in ("logo.png", "favicon.ico", "apple-touch-icon.png")))
+assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', body)
+found = [request(path) for path in assets]
+check("scripts and styles", len(found) >= 2 and all(
+    r[0] == 200 and "immutable" in r[2]["Cache-Control"] for r in found))
+
+status, body, _ = request("/samples")
+check("samples", status == 200 and sum(
+    len(g["samples"]) for g in json.loads(body)) >= 15)
+
+status, body, _ = request("/simulator")
+assets = re.findall(r'(?:src|href)="(/simulator/[^"]+)"', body)
+check("simulator", status == 200 and "Physika Simulator" in body
+      and len(assets) >= 4 and all(request(a)[0] == 200 for a in assets))
+check("missing page", request("/nope")[0] == 404)
 
 status, body, _ = request("/run", 'x : ℝ = 2.0 * 21.0\nprint(x)\n')
 result = json.loads(body)

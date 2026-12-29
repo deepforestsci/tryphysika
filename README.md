@@ -1,12 +1,25 @@
 # tryphysika
 
-Code for the Try Physika website, an online playground for
-[Physika](https://github.com/deepforestsci/physika).
+Code for [tryphysika.com](https://tryphysika.com), an online playground for
+[Physika](https://github.com/deepforestsci/physika), with
+[Physika Simulator](https://github.com/vsaravind01/worldgame) at `/simulator`.
 
 ## How it works
 
     browser ──HTTPS──> caddy ──unix socket──> app ──> one sandboxed process per run
-                       TLS, rate limits       FastAPI, queue
+                       TLS, rate limits,      FastAPI, queue
+                       playground and
+                       simulator (static)
+
+- `frontend/`: the playground (Vite, CodeMirror). It shares its look with the
+  simulator.
+- `samples/catalog.json`: the example programs. Their code is read from Physika's
+  own docs and examples when the image is built, so it always matches the version
+  that runs it.
+- `sandbox/`: code that runs next to user programs. It turns `plt.show()` into
+  images.
+- `deploy/caddy/Dockerfile`: the web image. `SIMULATOR_REF` sets the simulator
+  version.
 
 Physika programs compile to Python and are executed, so `/run` is treated as
 arbitrary code:
@@ -42,6 +55,14 @@ concurrent run).
     python3 tests/smoke.py https://localhost --insecure
 
 If ports 80 or 443 are taken, also export `HTTP_PORT` and `HTTPS_PORT`.
+
+To work on the frontend, run the server with a Physika checkout and use Vite's
+dev server. Programs then run as you, without a sandbox:
+
+    pip install torch -r requirements.txt
+    python samples/build.py ../physika samples.json
+    PYTHONPATH=../physika uvicorn server:app --port 8000
+    cd frontend && npm install && npm run dev
 
 ## Update Physika
 

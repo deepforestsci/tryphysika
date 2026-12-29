@@ -1,0 +1,41 @@
+/* Must outrank the simulator's own rules for nav elements. */
+#menu .site-nav {
+  position: static;
+  transform: none;
+  display: flex;
+  gap: 5px;
+}
+#menu .site-nav a {
+  padding: 11px 16px;
+  border-radius: 10px;
+  color: #4a586b;
+  font-weight: 750;
+  text-decoration: none;
+}
+#menu .site-nav a:hover {
+  background: #e3efff;
+  color: #115edb;
+}
+#menu .site-nav a[aria-current] {
+  background: #e6f0ff;
+  color: #1463df;
+}
+#menu .site-nav a:focus-visible {
+  outline: 3px solid #1463df;
+}
+@media (max-width: 760px) {
+  #menu .m-bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 0 6px;
+  }
+  #menu .site-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+  #menu .site-nav a {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}

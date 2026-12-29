@@ -30,8 +30,10 @@ RUN mkdir -p /opt/physika /opt/mpl \
     && python -m compileall -q /opt/physika/physika \
     && chmod -R a+rX /opt/physika /opt/mpl
 
-COPY server.py index.html ./
-COPY static ./static
+COPY samples /tmp/samples
+RUN python /tmp/samples/build.py /opt/physika samples.json
+COPY sandbox ./sandbox
+COPY server.py ./
 ENV PHYSIKA_REF=${PHYSIKA_REF}
 
 # Starts as root only so it can drop each program to its own unprivileged uid.

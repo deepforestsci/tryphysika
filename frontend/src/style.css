@@ -619,8 +619,23 @@ input.rename {
   box-shadow: 0 6px 26px var(--shadow);
 }
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  overflow: hidden;
   padding: 5px 12px;
   font: 600 13px var(--mono);
+  text-overflow: ellipsis;
+}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+  max-width: min(460px, calc(100vw - 40px));
+}
+.cm-editor .cm-completionDetail {
+  margin-left: 12px;
+  color: var(--muted);
+  font:
+    600 12px "Manrope Variable",
+    sans-serif;
+}
+.cm-editor li[aria-selected] .cm-completionDetail {
+  color: inherit;
 }
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
   background: var(--blue);
@@ -665,11 +680,23 @@ input.rename {
 }
 #symbols #greek-toggle {
   width: 42px;
+}
+#symbols #superscript {
+  display: grid;
+  place-items: center;
+}
+#symbols #superscript svg {
+  width: 17px;
+  height: 17px;
+}
+#symbols :is(#superscript, #greek-toggle) {
   border-color: transparent;
   background: var(--blue-soft);
   color: var(--blue-text);
 }
-:is(#symbols, #greek) button:is(:hover, [aria-expanded="true"]) {
+:is(#symbols, #greek) button:hover,
+#symbols #greek-toggle:is(:hover, [aria-expanded="true"]),
+#symbols #superscript:is(:hover, [aria-pressed="true"]) {
   border-color: var(--blue);
   background: var(--blue);
   color: white;

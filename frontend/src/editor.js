@@ -126,17 +126,23 @@ const insertCall = (view, { label }, from, to) => {
   if (brackets) view.dispatch(brackets);
 };
 
+// After two letters, or at any point with Ctrl+Space.
 const functionCompletion = (context) => {
-  const typed = context.matchBefore(/[\p{L}_][\p{L}\p{N}\p{M}_]*/u);
-  if (!typed || (typed.text.length < 2 && !context.explicit)) return null;
-  const { state } = context;
+  const typed = context.matchBefore(/[\p{L}_][\p{L}\p{N}\p{M}_]*/u) ?? {
+    from: context.pos,
+    text: "",
+  };
+  const { state, explicit } = context;
+  if (typed.text.length < 2 && !explicit) return null;
   if (state.sliceDoc(Math.max(0, typed.from - 1), typed.from) === "\\")
     return null; // \sum
   const place = syntaxTree(state).resolveInner(context.pos, -1).name;
   if (/comment|string|definition/i.test(place)) return null;
   // The visitor's own name, used elsewhere too.
-  const names = state.doc.toString().match(/[\p{L}_][\p{L}\p{N}\p{M}_]*/gu);
-  if (names.filter((name) => name === typed.text).length > 1) return null;
+  const names =
+    state.doc.toString().match(/[\p{L}_][\p{L}\p{N}\p{M}_]*/gu) ?? [];
+  if (!explicit && names.filter((name) => name === typed.text).length > 1)
+    return null;
   const start = typed.text.toLowerCase();
   const options = [...functions]
     .filter(([name]) => name.toLowerCase().startsWith(start))
@@ -164,7 +170,9 @@ export function createEditor(
     EditorState.create({
       doc,
       extensions: [
-        placeholder("Write your Physika program here. Type \\ for symbols."),
+        placeholder(
+          "Write your Physika program here. Type \\ for symbols, or press Ctrl+Space for functions.",
+        ),
         Prec.highest(
           keymap.of([
             { key: "Mod-Enter", run: () => (onRun(), true) },

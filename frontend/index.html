@@ -61,15 +61,21 @@
     </header>
 
     <main>
-      <aside id="samples" class="card" aria-label="Examples">
-        <button type="button" class="own">
-          <i data-icon="pencil"></i>
-          <span><b>Write your own code</b><span id="own-hint"></span></span>
-          <kbd id="own-key"></kbd>
-        </button>
-        <div class="samples-head">
-          <h2>Examples</h2>
-          <button id="close-samples" class="icon" aria-label="Close examples">
+      <aside id="files" class="card" aria-label="Files">
+        <div class="files-head">
+          <button type="button" id="new" title="New file">
+            <i data-icon="add"></i>New file<kbd id="new-key"></kbd>
+          </button>
+          <button
+            type="button"
+            id="import"
+            title="Import .phyk files from your computer"
+            aria-label="Import .phyk files from your computer"
+          >
+            <i data-icon="import"></i>
+          </button>
+          <input id="import-files" type="file" multiple hidden />
+          <button id="close-files" class="icon" aria-label="Close files">
             <i data-icon="close"></i>
           </button>
           <label class="search">
@@ -77,30 +83,67 @@
             <input
               id="search"
               type="search"
-              placeholder="Search examples"
-              aria-label="Search examples"
+              placeholder="Search files and examples"
+              aria-label="Search files and examples"
               autocomplete="off"
             />
           </label>
         </div>
-        <div id="sample-list"></div>
+        <div id="list"></div>
       </aside>
       <div id="scrim"></div>
 
       <section class="card" aria-label="Code">
-        <div class="bar">
-          <button id="open-samples" class="soft">
-            <i data-icon="library"></i>Examples
+        <div class="bar code-bar">
+          <button type="button" id="open-files" class="soft">
+            <i data-icon="files"></i>Files
           </button>
-          <button type="button" class="own soft">
-            <i data-icon="pencil"></i>Your code
+          <button
+            type="button"
+            id="new-small"
+            class="soft"
+            aria-label="New file"
+          >
+            <i data-icon="add"></i>New
           </button>
           <div class="title">
-            <h1 id="title">Your program</h1>
+            <div class="name">
+              <h1 id="title"></h1>
+              <button
+                type="button"
+                id="rename"
+                class="tool"
+                title="Rename"
+                aria-label="Rename this file"
+                hidden
+              >
+                <i data-icon="rename"></i>
+              </button>
+            </div>
             <a id="docs" target="_blank" rel="noopener" hidden
               ><i data-icon="book"></i>Read about this</a
             >
           </div>
+          <button
+            id="reset"
+            class="icon"
+            title="Undo all unsaved changes"
+            aria-label="Undo all unsaved changes"
+            hidden
+          >
+            <i data-icon="reset"></i>
+          </button>
+          <button id="save" class="icon" title="Save" aria-label="Save">
+            <i data-icon="save"></i>
+          </button>
+          <button
+            id="copy"
+            class="icon"
+            title="Copy the code"
+            aria-label="Copy the code"
+          >
+            <i data-icon="copy"></i>
+          </button>
           <button
             id="share"
             class="icon"
@@ -109,20 +152,15 @@
           >
             <i data-icon="link"></i>
           </button>
-          <button
-            id="reset"
-            class="icon"
-            title="Undo my changes to this example"
-            aria-label="Undo my changes to this example"
-          >
-            <i data-icon="reset"></i>
-          </button>
-          <button id="run" class="primary">
+          <button id="run" class="primary" title="Run">
             <i data-icon="play"></i><span>Run</span><kbd id="run-key"></kbd>
           </button>
         </div>
         <div id="editor"></div>
-        <div id="symbols" role="toolbar" aria-label="Insert a symbol"></div>
+        <div class="symbol-bar">
+          <div id="symbols" role="toolbar" aria-label="Insert a symbol"></div>
+          <p>Type <code>\</code> for symbols</p>
+        </div>
       </section>
 
       <section class="card" aria-label="Output">

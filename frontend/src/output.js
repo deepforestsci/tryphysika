@@ -9,14 +9,16 @@ function element(tag, className, text) {
   return node;
 }
 
-export function showIdle(sample) {
+export function showIdle({ title, description }) {
   const hint = element("div", "hint");
   hint.append(
-    element("b", "", sample ? "Ready to run" : "Nothing has run yet"),
+    element("b", "", description ? title : "Ready to run"),
     element(
       "p",
       "",
-      "Press Run to see the result here. Change the code and run it again: nothing you do can break it.",
+      description
+        ? `${description}. Press Run to see it, then change the code and run it again.`
+        : "Press Run to see the result here.",
     ),
   );
   box.replaceChildren(hint);

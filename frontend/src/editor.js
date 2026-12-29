@@ -1,4 +1,5 @@
 import {
+  acceptCompletion,
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
@@ -166,6 +167,7 @@ export function createEditor(parent, { onChange, onRun }) {
         keymap.of([
           ...closeBracketsKeymap,
           ...completionKeymap,
+          { key: "Tab", run: acceptCompletion }, // or else it indents
           ...defaultKeymap,
           ...historyKeymap,
           indentWithTab,

@@ -209,27 +209,34 @@ main {
   flex: 1;
   min-width: 0;
 }
-.title :is(h1, h2),
-.samples-head h2 {
+.title :is(h1, h2, input) {
   font-size: 18px;
   font-weight: 850;
   letter-spacing: -0.5px;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.title h1.edited::before {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: 2px;
+}
+.name input {
+  font-size: 15px !important;
+}
+.name input + .tool {
+  display: none;
+}
+.name .tool {
+  margin: -5px 0;
 }
 .title h1 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.title h1.edited::after {
-  content: "edited";
-  margin-left: 8px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--blue-soft);
-  color: var(--blue-text);
-  font-size: 11px;
-  letter-spacing: 0;
-  vertical-align: 2px;
 }
 .title a {
   display: inline-flex;
@@ -250,6 +257,11 @@ main {
 }
 .icon {
   color: var(--muted);
+}
+.icon:disabled {
+  background: none;
+  color: #b4c1d1;
+  cursor: default;
 }
 .primary {
   min-height: 42px;
@@ -275,7 +287,9 @@ kbd {
   padding: 2px 6px;
   border-radius: 6px;
   background: #ffffff2e;
-  font: 600 11.5px system-ui, sans-serif;
+  font:
+    600 11.5px system-ui,
+    sans-serif;
   white-space: nowrap;
 }
 .soft {
@@ -284,53 +298,36 @@ kbd {
   color: var(--blue-text);
 }
 
-/* Examples */
-#samples .own {
-  flex: none;
-  justify-content: flex-start;
-  gap: 9px;
-  margin: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--blue-soft);
-  color: var(--blue-text);
-  text-align: left;
-}
-#samples .own:hover {
-  background: #d8e7ff;
-}
-#samples .own[aria-current] {
-  background: var(--blue);
-  color: white;
-}
-.own kbd {
-  margin-left: auto;
-  background: #1463df1f;
-}
-.own[aria-current] kbd {
-  background: #ffffff2e;
-}
-.own b {
-  display: block;
-  font-size: 14px;
-  font-weight: 800;
-}
-.own span {
-  font-size: 12.5px;
-  font-weight: 550;
-  line-height: 1.4;
-}
-
-.samples-head {
+/* Files */
+.files-head {
   flex: none;
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 12px 0;
-  padding: 18px 16px 12px 20px;
-  border-top: 1px solid var(--line);
+  gap: 10px 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
 }
-#close-samples {
+#new,
+#import {
+  min-height: 42px;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+#new {
+  justify-content: flex-start;
+  padding: 8px 12px;
+}
+#import {
+  width: 42px;
+}
+:is(#new, #import):hover {
+  background: #d8e7ff;
+}
+#new kbd {
+  margin-left: auto;
+  background: #1463df1f;
+}
+#close-files {
   display: none;
 }
 .search {
@@ -338,7 +335,6 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: -4px;
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -363,54 +359,130 @@ kbd {
 .search ::placeholder {
   color: var(--muted);
 }
-#sample-list {
+#list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 0 12px 10px;
+  padding: 4px 0 12px 12px;
   scrollbar-gutter: stable;
 }
-#sample-list section + section {
+#list section + section {
   margin-top: 10px;
-  padding-top: 6px;
+  padding-top: 4px;
   border-top: 1px solid var(--line);
 }
-#sample-list h3 {
+#list h3 {
   position: sticky;
-  top: 0;
-  padding: 10px 10px 6px;
+  z-index: 1;
+  top: -4px;
+  padding: 10px 8px 6px;
   background: white;
   font-size: 13px;
   font-weight: 850;
   color: var(--muted);
 }
-#sample-list button {
-  display: block;
-  width: 100%;
-  padding: 8px 10px;
-  text-align: left;
-}
-#sample-list button b {
-  display: block;
-  font-weight: 750;
-}
-#sample-list button span {
-  display: block;
-  margin-top: 1px;
-  color: var(--muted);
-  font-size: 12.5px;
+#list p {
+  padding: 4px 8px 8px;
+  font-size: 13px;
   font-weight: 550;
-  line-height: 1.4;
 }
-#sample-list button[aria-current] {
-  background: #e6f0ff;
+.file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
 }
-#sample-list button[aria-current] b {
+.file:hover {
+  background: #f0f6ff;
+}
+.file.open {
+  background: #e3eeff;
+}
+.file > button:first-child {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 8px;
+  background: none;
+  font-weight: 650;
+}
+.file.open > button:first-child {
   color: var(--blue-text);
+  font-weight: 800;
 }
-#sample-list p {
-  padding: 10px;
+.file > button:first-child svg {
+  width: 17px;
+  height: 17px;
+  color: #7d92ae;
+}
+.file.open > button:first-child svg {
+  color: inherit;
+}
+.file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A dot marks unsaved changes. */
+.file.edited > button:first-child::after,
+.title h1.edited::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.file input.rename {
+  margin: 4px;
+}
+.tool {
+  flex: none;
+  padding: 7px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.tool svg {
+  width: 16px;
+  height: 16px;
+}
+.file .tool {
+  display: none;
+}
+.file .tool:hover {
+  background: #cfe1fd;
+}
+.file .tool:last-child:hover {
+  background: #fbdcda;
+  color: var(--red);
+}
+.file:is(:hover, :focus-within) .tool {
+  display: flex;
+}
+/* No hover on touch screens: the open file shows its tools. */
+@media (hover: none) {
+  #list {
+    padding-right: 12px;
+  }
+  .file .tool {
+    display: none !important;
+  }
+  .file.open .tool {
+    display: flex !important;
+  }
+}
+input.rename {
+  min-width: 0;
+  width: 100%;
+  margin: -4px 0;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 7px;
+  outline: 2px solid var(--blue-text);
+  background: white;
+  color: var(--ink);
 }
 
 /* Editor */
@@ -464,14 +536,33 @@ kbd {
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
   background: var(--blue);
 }
-#symbols {
+.symbol-bar {
   flex: none;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.symbol-bar p {
+  flex: none;
+  padding: 0 14px 0 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.symbol-bar code {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+  font: 700 13px var(--mono);
+}
+#symbols {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   padding: 9px 12px;
-  border-top: 1px solid var(--line);
 }
 #symbols button {
   flex: none;
@@ -631,7 +722,19 @@ details pre {
   display: none;
 }
 
-/* Tablets and phones: examples become a drawer. */
+.code-bar {
+  gap: 2px;
+}
+.code-bar .icon {
+  padding: 8px;
+}
+@media (max-width: 1400px) {
+  #run kbd {
+    display: none;
+  }
+}
+
+/* Tablets and phones: files become a drawer. */
 @media (max-width: 1180px) {
   main {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -641,21 +744,17 @@ details pre {
     gap: 5px;
   }
   .soft,
-  #close-samples {
+  #close-files {
     display: flex;
   }
-  .own.soft[aria-current],
-  #samples .own {
-    display: none;
-  }
-  .samples-head {
-    border-top: 0;
+  .files-head {
+    grid-template-columns: 1fr auto auto;
   }
   /* The title and Run get their own row. */
-  .bar:has(.soft) {
+  .code-bar {
     flex-wrap: wrap;
   }
-  .bar:has(.soft) .title {
+  .code-bar .title {
     order: -2;
     flex-basis: calc(100% - 140px);
     padding-left: 4px;
@@ -663,10 +762,11 @@ details pre {
   #run {
     order: -1;
   }
-  #share {
+  .title + .icon[hidden] + .icon,
+  .title + .icon {
     margin-left: auto;
   }
-  #samples {
+  #files {
     position: fixed;
     z-index: 6;
     inset: 0 auto 0 0;
@@ -678,11 +778,11 @@ details pre {
       transform 0.2s,
       visibility 0.2s;
   }
-  .show-samples #samples {
+  .show-files #files {
     visibility: visible;
     transform: none;
   }
-  .show-samples #scrim {
+  .show-files #scrim {
     display: block;
     position: fixed;
     z-index: 5;
@@ -754,6 +854,23 @@ details pre {
   #symbols button {
     width: 40px;
     height: 40px;
+  }
+}
+@media (max-width: 520px) {
+  .symbol-bar p {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .code-bar :is(.soft, .icon) {
+    padding: 7px;
+  }
+  #new-small {
+    gap: 0;
+    font-size: 0;
+  }
+  .code-bar .soft svg {
+    width: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

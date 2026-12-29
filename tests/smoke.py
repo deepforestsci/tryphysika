@@ -59,6 +59,9 @@ status, body, _ = request("/samples")
 check("samples", status == 200 and sum(
     len(g["samples"]) for g in json.loads(body)) >= 15)
 
+status, body, _ = request("/symbols")
+check("symbols", status == 200 and "∇" in [
+    s["symbol"] for s in json.loads(body)["buttons"]])
 check("missing page", request("/nope")[0] == 404)
 
 status, body, _ = request("/run", 'x : ℝ = 2.0 * 21.0\nprint(x)\n')

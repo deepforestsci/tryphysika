@@ -159,9 +159,30 @@
           </button>
         </div>
         <div id="editor"></div>
-        <div class="symbol-bar">
-          <div id="symbols" role="toolbar" aria-label="Insert a symbol"></div>
-          <p>Type <code>\</code> for symbols</p>
+        <div class="symbol-bar" hidden>
+          <div id="symbols" role="toolbar" aria-label="Insert a symbol">
+            <div>
+              <button
+                type="button"
+                id="greek-toggle"
+                title="Greek letters"
+                aria-label="Greek letters"
+                aria-expanded="false"
+                aria-controls="greek"
+              >
+                αβ
+              </button>
+              <button
+                type="button"
+                id="all-symbols"
+                title="All symbols: type \ in the editor"
+                aria-label="All symbols"
+              >
+                <kbd>\</kbd>more
+              </button>
+            </div>
+          </div>
+          <div id="greek" role="group" aria-label="Greek letters" hidden></div>
         </div>
       </section>
 

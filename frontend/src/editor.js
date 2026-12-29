@@ -4,6 +4,7 @@ import {
   closeBrackets,
   closeBracketsKeymap,
   completionKeymap,
+  startCompletion,
 } from "@codemirror/autocomplete";
 import {
   defaultKeymap,
@@ -48,7 +49,7 @@ const physika = StreamLanguage.define({
     if (stream.match(/^("[^"]*"?|'[^']*'?)/)) return "string";
     if (stream.match(/^\d+(\.\d+)?([eE][+-]?\d+)?j?/)) return "number";
     if (stream.match(/^[ℝℤℕℂ]/)) return "typeName";
-    if (stream.match(/^∇/)) return "builtin";
+    if (stream.match(/^[∇∑𝒩𝒰ℬ]/u)) return "builtin";
     const word = stream.match(/^[\p{L}_][\p{L}\p{N}\p{M}_]*/u)?.[0];
     if (word) {
       const defining = state.defining;
@@ -88,38 +89,23 @@ const colors = HighlightStyle.define([
   { tag: t.operator, color: "#526176" },
 ]);
 
-export const symbols = [
-  ["ℝ", "R", "real number"],
-  ["ℤ", "Z", "integer"],
-  ["ℕ", "N", "natural number, used for ranges"],
-  ["ℂ", "C", "complex number"],
-  ["→", "to", "arrow, used in for-expressions"],
-  ["∇", "nabla", "gradient"],
-  ["π", "pi", "pi"],
-  ["θ", "theta", "theta"],
-  ["α", "alpha", "alpha"],
-  ["β", "beta", "beta"],
-  ["γ", "gamma", "gamma"],
-  ["λ", "lambda", "lambda"],
-  ["μ", "mu", "mu"],
-  ["σ", "sigma", "sigma"],
-  ["ω", "omega", "omega"],
-];
+let suggestions = [];
+export function setSymbols(symbols) {
+  suggestions = symbols.map(({ symbol, name, meaning }) => ({
+    label: "\\" + name,
+    // An accent needs a letter to sit on.
+    displayLabel: `${/\p{M}/u.test(symbol) ? "x" : ""}${symbol}  \\${name}`,
+    detail: meaning === name ? undefined : meaning,
+    apply: symbol,
+    boost: name.startsWith("sup") ? -50 : 0, // many, and seldom wanted
+  }));
+}
 
 // Typing \pi offers π, as in most maths editors.
 const symbolCompletion = (context) => {
   const typed = context.matchBefore(/\\\w*/);
-  if (!typed) return null;
-  return {
-    from: typed.from,
-    options: symbols.map(([symbol, name, detail]) => ({
-      label: "\\" + name,
-      displayLabel: `${symbol}  \\${name}`,
-      detail,
-      apply: symbol,
-    })),
-    validFor: /^\\\w*$/,
-  };
+  if (!typed || !suggestions.length) return null;
+  return { from: typed.from, options: suggestions, validFor: /^\\\w*$/ };
 };
 
 const indentAfterColon = (context, pos) => {
@@ -139,7 +125,7 @@ export function createEditor(parent, { onChange, onRun }) {
     EditorState.create({
       doc,
       extensions: [
-        placeholder("Write your Physika program here"),
+        placeholder("Write your Physika program here. Type \\ for symbols."),
         Prec.highest(
           keymap.of([
             { key: "Mod-Enter", run: () => (onRun(), true) },
@@ -188,6 +174,12 @@ export function createEditor(parent, { onChange, onRun }) {
     },
     focus() {
       view.focus();
+    },
+    // As if the visitor had typed the backslash.
+    suggestSymbols() {
+      view.dispatch(view.state.replaceSelection("\\"));
+      view.focus();
+      startCompletion(view);
     },
     insert(text) {
       view.dispatch(view.state.replaceSelection(text));

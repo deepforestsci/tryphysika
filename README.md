@@ -13,6 +13,8 @@ Code for [tryphysika.com](https://tryphysika.com), an online playground for
 - `samples/catalog.json`: the example programs. Their code is read from Physika's
   own docs and examples when the image is built, so it always matches the version
   that runs it.
+- `samples/symbols.py`: the editor's symbol picker. It asks Physika's lexer which
+  symbols exist, so new ones appear without changes here.
 - `sandbox/`: code that runs next to user programs. It turns `plt.show()` into
   images.
 - `deploy/caddy/Dockerfile`: the web image.
@@ -57,6 +59,7 @@ dev server. Programs then run as you, without a sandbox:
 
     pip install torch -r requirements.txt
     python samples/build.py ../physika samples.json
+    PYTHONPATH=../physika python samples/symbols.py symbols.json
     PYTHONPATH=../physika uvicorn server:app --port 8000
     cd frontend && npm install && npm run dev
 

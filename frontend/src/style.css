@@ -543,47 +543,79 @@ input.rename {
   background: var(--blue);
 }
 .symbol-bar {
+  position: relative;
   flex: none;
-  display: flex;
-  align-items: center;
   border-top: 1px solid var(--line);
 }
-.symbol-bar p {
-  flex: none;
-  padding: 0 14px 0 12px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.symbol-bar code {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--blue-soft);
-  color: var(--blue-text);
-  font: 700 13px var(--mono);
-}
 #symbols {
-  flex: 1;
-  min-width: 0;
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  gap: 4px 3px;
   padding: 9px 12px;
 }
-#symbols button {
+#symbols div {
+  display: contents;
+}
+:is(#symbols, #greek) button {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 31px;
+  height: 33px;
   padding: 0;
   border: 1px solid #d5e0ed;
   border-radius: 9px;
   font: 600 15px var(--mono);
   color: #56677f;
 }
-#symbols button:hover {
+#symbols #all-symbols {
+  gap: 6px;
+  width: auto;
+  padding: 0 10px 0 6px;
+  font:
+    700 13px "Manrope Variable",
+    sans-serif;
+}
+#all-symbols kbd {
+  display: block;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+  font: 700 13px var(--mono);
+}
+#symbols #greek-toggle {
+  width: 42px;
+  border-color: transparent;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+:is(#symbols, #greek) button:is(:hover, [aria-expanded="true"]) {
   border-color: var(--blue-text);
   background: var(--blue-text);
   color: white;
+}
+#greek {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 6px);
+  left: 12px;
+  right: 12px;
+  max-width: 470px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 6px 26px #15284524;
+}
+#greek div {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+#greek button {
+  width: auto;
+}
+#greek div + div {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
 /* Output */
@@ -862,10 +894,32 @@ details pre {
     width: 40px;
     height: 40px;
   }
+  #greek {
+    max-height: calc(46dvh - 10px);
+    overflow-y: auto;
+  }
+  #greek button {
+    height: 38px;
+  }
+  #greek div {
+    grid-template-columns: repeat(8, 1fr);
+  }
 }
 @media (max-width: 520px) {
-  .symbol-bar p {
-    display: none;
+  #symbols {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  /* The rest scrolls; these stay in reach. */
+  #symbols div {
+    display: flex;
+    gap: 4px;
+    position: sticky;
+    right: -12px;
+    margin-right: -12px;
+    padding: 0 12px 0 6px;
+    background: white;
   }
 }
 @media (max-width: 380px) {

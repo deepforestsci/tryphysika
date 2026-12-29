@@ -13,11 +13,17 @@ import {
   Files,
   FolderInput,
   Link,
+  Minus,
+  Monitor,
+  Moon,
   PencilLine,
   Play,
+  Plus,
   RotateCcw,
   Save,
   Search,
+  Settings,
+  Sun,
   Trash2,
   X,
 } from "lucide";
@@ -38,6 +44,7 @@ import {
   slug,
 } from "./files.js";
 import { showIdle, showResult, showRunning } from "./output.js";
+import { setUpSettings } from "./settings.js";
 import "./style.css";
 
 const icons = {
@@ -52,12 +59,18 @@ const icons = {
   file: FileCode,
   files: Files,
   import: FolderInput,
+  larger: Plus,
   link: Link,
+  moon: Moon,
   play: Play,
   rename: PencilLine,
   reset: RotateCcw,
   save: Save,
   search: Search,
+  settings: Settings,
+  smaller: Minus,
+  sun: Sun,
+  system: Monitor,
   trash: Trash2,
 };
 function icon(name) {
@@ -115,7 +128,7 @@ addEventListener("keydown", (e) => {
   );
   if (!shortcut) return;
   e.preventDefault();
-  if (e.repeat || $("zoom").open || !current) return;
+  if (e.repeat || document.querySelector("dialog[open]") || !current) return;
   document.querySelector("input.rename")?.blur(); // keeps the typed name
   shortcut.run();
 });
@@ -140,6 +153,7 @@ let current = null;
 
 const title = $("title");
 const editor = createEditor($("editor"), { onChange: edit, onRun: run });
+setUpSettings(editor.measure);
 
 const edited = () => editor.code !== current.code;
 const hasDraft = ({ id, code }) => (getDraft(id) ?? code) !== code;

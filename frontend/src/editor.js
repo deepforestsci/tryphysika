@@ -75,18 +75,18 @@ const physika = StreamLanguage.define({
 });
 
 const colors = HighlightStyle.define([
-  { tag: t.comment, color: "#6b7b90", fontStyle: "italic" },
-  { tag: t.string, color: "#a34a00" },
-  { tag: t.number, color: "#087a58" },
-  { tag: t.keyword, color: "#8b2fc9" },
-  { tag: t.typeName, color: "#1463df", fontWeight: "700" },
-  { tag: t.standard(t.function(t.variableName)), color: "#0b6f8f" },
+  { tag: t.comment, color: "var(--code-comment)", fontStyle: "italic" },
+  { tag: t.string, color: "var(--code-string)" },
+  { tag: t.number, color: "var(--green)" },
+  { tag: t.keyword, color: "var(--code-keyword)" },
+  { tag: t.typeName, color: "var(--blue-text)", fontWeight: "700" },
+  { tag: t.standard(t.function(t.variableName)), color: "var(--code-builtin)" },
   {
     tag: t.definition(t.function(t.variableName)),
-    color: "#17263e",
+    color: "var(--ink)",
     fontWeight: "750",
   },
-  { tag: t.operator, color: "#526176" },
+  { tag: t.operator, color: "var(--text)" },
 ]);
 
 let suggestions = [];
@@ -171,6 +171,10 @@ export function createEditor(parent, { onChange, onRun }) {
       // A new state, so that undo cannot bring back another program's text.
       view.setState(createState(text));
       view.scrollDOM.scrollTop = 0;
+    },
+    // The font size changed.
+    measure() {
+      view.requestMeasure();
     },
     focus() {
       view.focus();

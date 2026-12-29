@@ -8,12 +8,24 @@
       name="description"
       content="Write and run Physika in your browser. Physika is a differentiable, type-checked language for modelling physical systems."
     />
+    <!-- Link previews. No og:url: some sites would then replace a link to an
+         example with one to the front page. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Physika" />
     <meta property="og:title" content="Physika Playground" />
     <meta
       property="og:description"
       content="Write and run Physika, a language for modelling physical systems, in your browser."
     />
-    <meta property="og:image" content="https://tryphysika.com/logo.png" />
+    <meta property="og:image" content="https://tryphysika.com/social.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Physika Playground: a short Physika program and its output"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
@@ -53,6 +65,7 @@
         <button type="button" class="own">
           <i data-icon="pencil"></i>
           <span><b>Write your own code</b><span id="own-hint"></span></span>
+          <kbd id="own-key"></kbd>
         </button>
         <div class="samples-head">
           <h2>Examples</h2>

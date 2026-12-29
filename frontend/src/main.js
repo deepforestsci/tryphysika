@@ -39,6 +39,7 @@ for (const slot of document.querySelectorAll("[data-icon]")) {
 const $ = (id) => document.getElementById(id);
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 $("run-key").textContent = mac ? "⌘↵" : "Ctrl ↵";
+$("own-key").textContent = mac ? "⇧⌘↵" : "Ctrl⇧↵";
 
 // ---- What is open ----------------------------------------------------------
 
@@ -88,7 +89,7 @@ function updateTitle() {
   $("title").classList.toggle("edited", edited());
   $("docs").hidden = !current;
   $("own-hint").textContent = mine.trim()
-    ? "Your program is kept here"
+    ? "Open your program"
     : "Start from a blank page";
   if (current) $("docs").href = current.docs;
   $("reset").hidden = !edited();
@@ -127,11 +128,26 @@ function choose(sample) {
 }
 
 const ownButtons = document.querySelectorAll(".own");
-for (const button of ownButtons)
-  button.onclick = () => {
-    choose(null);
-    editor.focus();
-  };
+function openOwn() {
+  if (current) choose(null);
+  else toggleSamples(false);
+  editor.focus();
+}
+for (const button of ownButtons) {
+  button.onclick = openOwn;
+  button.title = `Write your own code (${mac ? "⇧⌘↵" : "Ctrl+Shift+Enter"})`;
+  button.setAttribute(
+    "aria-keyshortcuts",
+    mac ? "Meta+Shift+Enter" : "Control+Shift+Enter",
+  );
+}
+// Next to the Run shortcut, and not used by browsers or the editor.
+addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !e.shiftKey || !(e.metaKey || e.ctrlKey)) return;
+  if (e.repeat || e.isComposing || $("zoom").open) return;
+  e.preventDefault();
+  openOwn();
+});
 
 // ---- Examples --------------------------------------------------------------
 
@@ -148,7 +164,9 @@ function listSamples() {
     if (!matches.length) continue;
     const heading = document.createElement("h3");
     heading.textContent = group.title;
-    list.append(heading);
+    const section = document.createElement("section");
+    section.append(heading);
+    list.append(section);
     for (const sample of matches) {
       const button = document.createElement("button");
       button.type = "button";
@@ -161,7 +179,7 @@ function listSamples() {
       if (sample.id === current?.id)
         button.setAttribute("aria-current", "true");
       button.onclick = () => choose(sample);
-      list.append(button);
+      section.append(button);
     }
   }
   if (!list.children.length) {

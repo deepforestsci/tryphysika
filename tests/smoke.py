@@ -49,7 +49,7 @@ check("home page", status == 200 and "Physika" in body, (status, body))
 check("security headers", "Strict-Transport-Security" in headers, headers)
 check("static files", all(
     request("/" + name)[0] == 200
-    for name in ("logo.png", "favicon.ico", "apple-touch-icon.png")))
+    for name in ("logo.png", "favicon.ico", "apple-touch-icon.png", "social.png")))
 assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', body)
 found = [request(path) for path in assets]
 check("scripts and styles", len(found) >= 2 and all(

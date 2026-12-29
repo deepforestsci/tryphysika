@@ -81,6 +81,7 @@ const shortcuts = [
   { id: "new", key: "Enter", shift: true, run: newFile },
   { id: "save", key: "s", run: saveCurrent },
   { id: "copy", key: "x", shift: true, run: copyCode },
+  { id: "search", key: "k", run: toggleSearch },
 ];
 for (const { id, key, shift } of shortcuts) {
   const name = key === "Enter" ? key : key.toUpperCase();
@@ -94,6 +95,7 @@ for (const { id, key, shift } of shortcuts) {
 }
 $("run-key").textContent = mac ? "⌘↵" : "Ctrl ↵";
 $("run").title += mac ? " (⌘↵)" : " (Ctrl+Enter)";
+$("search-key").textContent = mac ? "⌘K" : "Ctrl K";
 $("new-key").textContent = mac ? "⇧⌘↵" : "Ctrl⇧↵";
 
 addEventListener("keydown", (e) => {
@@ -454,6 +456,15 @@ function list() {
 
 function toggleFiles(show) {
   document.body.classList.toggle("show-files", show);
+}
+
+// Go to the search box, or from there back to the code.
+function toggleSearch() {
+  const leave = document.activeElement === $("search");
+  toggleFiles(!leave);
+  if (leave) return editor.focus();
+  $("search").focus({ preventScroll: true });
+  $("search").select();
 }
 
 $("search").oninput = list;

@@ -344,6 +344,12 @@ kbd {
   border-color: var(--blue-text);
   box-shadow: 0 0 0 1px var(--blue-text);
 }
+.search kbd {
+  background: #eef3f9;
+}
+.search:focus-within kbd {
+  display: none;
+}
 .search svg {
   width: 16px;
   height: 16px;
@@ -781,6 +787,7 @@ details pre {
   .show-files #files {
     visibility: visible;
     transform: none;
+    transition: transform 0.2s; /* visible at once, so it can take the focus */
   }
   .show-files #scrim {
     display: block;

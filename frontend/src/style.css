@@ -27,6 +27,8 @@
   --bar-hover: #7fa9e8;
   --shadow: #15284524;
   --shadow-soft: #1f3f6912;
+  --toast: #13253a;
+  --backdrop: #13253a66;
   --current-line: #edf4ff99;
   --selection: #cfe1ff;
   --code-comment: #607085;
@@ -36,39 +38,41 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --ink: #e6edf7;
-  --text: #b0bfd3;
-  --muted: #94a6bf;
-  --blue: #2c70e6;
-  --blue-text: #82b3ff;
-  --blue-dark: #2361cd;
-  --blue-soft: #1a3052;
-  --line: #24354e;
-  --green: #56d3a8;
+  --ink: #eceef1;
+  --text: #b9bdc5;
+  --muted: #969ba5;
+  --blue: #2f6fe0;
+  --blue-text: #9cc0ff;
+  --blue-dark: #275fc4;
+  --blue-soft: #26282e;
+  --line: #292c32;
+  --green: #6fcf9f;
   --red: #ff9d94;
-  --page: #0b1423;
-  --glow: #16305a;
-  --surface: #121e31;
-  --soft: #1a2941;
-  --hover: #1c304f;
-  --hover-strong: #26426f;
-  --active: #1d3661;
-  --border: #2d415f;
-  --faint: #7d91ad;
-  --disabled: #4b5d77;
-  --busy: #31538f;
-  --red-soft: #3b2129;
-  --key: #82b3ff2b;
-  --bar: #38507a;
-  --bar-hover: #5480c6;
-  --shadow: #00000070;
+  --page: #0d0e10;
+  --glow: #4a4d55;
+  --surface: #17191d;
+  --soft: #1f2126;
+  --hover: #24272d;
+  --hover-strong: #30343c;
+  --active: #2a2d34;
+  --border: #34373f;
+  --faint: #888e98;
+  --disabled: #50545d;
+  --busy: #3a4f78;
+  --red-soft: #372122;
+  --key: #ffffff14;
+  --bar: #3b3f48;
+  --bar-hover: #5d636f;
+  --shadow: #00000080;
   --shadow-soft: #00000040;
-  --current-line: #1b2e4c80;
-  --selection: #27497f;
-  --code-comment: #8597b0;
-  --code-string: #f0a870;
-  --code-keyword: #cf9bff;
-  --code-builtin: #6fcfe8;
+  --toast: #30343c;
+  --backdrop: #00000080;
+  --current-line: #ffffff0a;
+  --selection: #35486b;
+  --code-comment: #868c97;
+  --code-string: #e5ad7e;
+  --code-keyword: #c7a4f5;
+  --code-builtin: #7cc7d6;
   color-scheme: dark;
 }
 * {
@@ -788,7 +792,7 @@ dialog {
   margin: auto;
 }
 dialog::backdrop {
-  background: #13253a66;
+  background: var(--backdrop);
   backdrop-filter: blur(4px);
 }
 .error,
@@ -827,9 +831,9 @@ details pre {
   padding: 8px 10px 8px 18px;
   min-height: 50px;
   border-radius: 14px;
-  background: #13253a;
+  background: var(--toast);
   color: white;
-  box-shadow: 0 6px 20px #13253a40;
+  box-shadow: 0 6px 20px var(--shadow);
 }
 #toast button {
   padding: 7px 12px;
@@ -865,7 +869,7 @@ details pre {
 }
 /* Clear, so that the page shows each change. */
 #settings::backdrop {
-  background: #13253a4d;
+  background: color-mix(in srgb, var(--backdrop) 75%, transparent);
   backdrop-filter: none;
 }
 #settings[open] {
@@ -1046,7 +1050,7 @@ details pre {
     position: fixed;
     z-index: 5;
     inset: 0;
-    background: #13253a66;
+    background: var(--backdrop);
     backdrop-filter: blur(4px);
   }
 }

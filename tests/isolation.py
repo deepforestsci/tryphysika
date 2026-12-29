@@ -70,6 +70,23 @@ async def main() -> int:
         r = await server.execute(attempt(body), UID)
         check("denied: " + name, r["stdout"].startswith("denied"), r)
 
+    # The server reads plots as root, so links must not lead it anywhere.
+    png = "b'\\x89PNG\\r\\n\\x1a\\n'"
+    for name, body, expected in (
+        ("plot returned", f"open('.plots/0', 'wb').write({png})", 1),
+        ("plot link ignored",
+         f"open('x', 'wb').write({png}); os.symlink('../x', '.plots/0')", 0),
+        ("plot folder link ignored",
+         f"os.mkdir('y'); open('y/0', 'wb').write({png}); "
+         "os.rmdir('.plots'); os.symlink('y', '.plots')", 0),
+        ("plot pipe ignored", "os.mkfifo('.plots/0')", 0),
+        ("non-image ignored", "open('.plots/0', 'w').write('secret')", 0),
+        ("huge plot ignored",
+         f"open('.plots/0', 'wb').write({png} + bytes(2 << 20))", 0),
+    ):
+        r = await server.execute("import os; " + body, UID)
+        check(name, len(r["plots"]) == expected and not r["stderr"], r)
+
     start = time.time()
     r = await server.execute("while True: print('x' * 1000)", UID)
     check("output capped", "truncated" in r["stderr"]

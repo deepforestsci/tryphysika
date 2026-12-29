@@ -1,0 +1,241 @@
+[
+  {
+    "title": "Start here",
+    "samples": [
+      {
+        "id": "first-program",
+        "title": "Your first program",
+        "description": "Kinetic energy of a mass at three speeds",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "Your first program",
+        "docs": "tutorials/intro_to_physika.html#your-first-program"
+      },
+      {
+        "id": "types",
+        "title": "Types and printing",
+        "description": "Reals, complex numbers and arrays",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "1. Types and printing",
+        "docs": "tutorials/intro_to_physika.html#types-and-printing"
+      },
+      {
+        "id": "type-checking",
+        "title": "Catching mistakes",
+        "description": "See the type checker stop a shape mismatch",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "2. Type checking",
+        "docs": "tutorials/intro_to_physika.html#type-checking"
+      },
+      {
+        "id": "functions",
+        "title": "Functions",
+        "description": "Typed inputs, typed results",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "3. Functions",
+        "docs": "tutorials/intro_to_physika.html#functions"
+      },
+      {
+        "id": "conditionals",
+        "title": "Conditionals",
+        "description": "Choose between two branches",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "4. Conditionals",
+        "docs": "tutorials/intro_to_physika.html#conditionals"
+      },
+      {
+        "id": "loops",
+        "title": "Loops",
+        "description": "The four kinds of loop",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "5. Loops",
+        "docs": "tutorials/intro_to_physika.html#loops"
+      },
+      {
+        "id": "gradients",
+        "title": "Gradients",
+        "description": "Get a spring's force from its energy",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "6. Gradients",
+        "docs": "tutorials/intro_to_physika.html#gradients"
+      },
+      {
+        "id": "sampling",
+        "title": "Random sampling",
+        "description": "Differentiate through a random draw",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "7. Random sampling",
+        "docs": "tutorials/intro_to_physika.html#random-sampling"
+      },
+      {
+        "id": "mass-on-spring",
+        "title": "A complete program",
+        "description": "Find where a hanging mass comes to rest",
+        "source": "docs/tutorials/intro_to_physika.rst",
+        "heading": "A complete program",
+        "docs": "tutorials/intro_to_physika.html#a-complete-program"
+      }
+    ]
+  },
+  {
+    "title": "Physics",
+    "samples": [
+      {
+        "id": "harmonic-oscillator",
+        "title": "Harmonic oscillator",
+        "description": "Watch a mass bounce on a spring",
+        "source": "examples/harmonic_oscillator.phyk",
+        "docs": "examples.html#harmonic-oscillator"
+      },
+      {
+        "id": "pendulum",
+        "title": "Simple pendulum",
+        "description": "Swing a pendulum with an RK4 solver",
+        "source": "examples/pendulum_rk4.phyk",
+        "docs": "examples.html#simple-pendulum-rk4"
+      },
+      {
+        "id": "spring-pendulum",
+        "title": "Spring pendulum",
+        "description": "A pendulum on a stretchy rod",
+        "source": "examples/spring_pendulum_rk4.phyk",
+        "docs": "examples.html#spring-pendulum-rk4"
+      },
+      {
+        "id": "shallow-water",
+        "title": "Shallow water",
+        "description": "Waves from the shallow water equations",
+        "source": "tutorials/shallow_water_rk3.phyk",
+        "docs": "tutorials/shallow_water_rk3.html"
+      },
+      {
+        "id": "allen-cahn",
+        "title": "Allen–Cahn",
+        "description": "Watch a material separate into phases",
+        "source": "tutorials/allen_cahn.phyk",
+        "docs": "tutorials/allen_cahn.html"
+      },
+      {
+        "id": "quantum-oscillator",
+        "title": "Quantum oscillator",
+        "description": "Energy levels of a quantum spring",
+        "source": "tutorials/quantum_SHO.phyk",
+        "docs": "tutorials/quantum_SHO.html"
+      },
+      {
+        "id": "circuits",
+        "title": "Electrostatics and circuits",
+        "description": "Fields, charges and circuit dynamics",
+        "source": "tutorials/electrostatics_and_circuit_dynamics.phyk",
+        "docs": "tutorials/electrostatics_and_circuit_dynamics.html"
+      }
+    ]
+  },
+  {
+    "title": "Learn from data",
+    "samples": [
+      {
+        "id": "threshold",
+        "title": "Gradient descent",
+        "description": "Tune a threshold step by step",
+        "source": "examples/diff_threshold.phyk",
+        "docs": "examples.html#threshold-optimisation-gradient-descent"
+      },
+      {
+        "id": "wave-speed",
+        "title": "Wave equation",
+        "description": "Recover a wave's speed from measurements",
+        "source": "tutorials/learn_parameter_1d_wave_equation.phyk",
+        "docs": "tutorials/learn_parameter_1d_wave_equation.html"
+      },
+      {
+        "id": "diffusion",
+        "title": "Diffusion",
+        "description": "Recover a diffusion rate",
+        "source": "tutorials/learn_parameter_pde.phyk",
+        "docs": "tutorials/learn_parameter_pde.html"
+      },
+      {
+        "id": "predator-prey",
+        "title": "Predator and prey",
+        "description": "Fit the Lotka–Volterra model",
+        "source": "tutorials/learn_parameter_lotka_volterra_ode.phyk",
+        "docs": "tutorials/learn_parameter_lotka_volterra_ode.html"
+      },
+      {
+        "id": "robot-arm",
+        "title": "Robot arm",
+        "description": "Reach a target with a two-joint arm",
+        "source": "tutorials/inverse_kinematics_two_bone.phyk",
+        "docs": "tutorials/inverse_kinematics_two_bone.html"
+      },
+      {
+        "id": "k-means",
+        "title": "K-means",
+        "description": "Group points into clusters",
+        "source": "tutorials/kmeans.phyk",
+        "docs": "tutorials/kmeans.html"
+      }
+    ]
+  },
+  {
+    "title": "Language features",
+    "samples": [
+      {
+        "id": "arrays",
+        "title": "Arrays",
+        "description": "Declare, index and combine arrays",
+        "source": "examples/example_arrays.phyk",
+        "docs": "examples.html#arrays"
+      },
+      {
+        "id": "matrices",
+        "title": "Matrices",
+        "description": "Two-dimensional arrays",
+        "source": "examples/example_matrices.phyk",
+        "docs": "examples.html#matrices"
+      },
+      {
+        "id": "complex",
+        "title": "Complex numbers",
+        "description": "Work with ℂ",
+        "source": "examples/example_complex.phyk",
+        "docs": "examples.html#complex"
+      },
+      {
+        "id": "units",
+        "title": "Units",
+        "description": "Check physical dimensions",
+        "source": "examples/units_basic.phyk",
+        "docs": "examples.html#dimensional-analysis"
+      },
+      {
+        "id": "classes",
+        "title": "Classes",
+        "description": "Group fields and methods",
+        "source": "examples/physika_class.phyk",
+        "docs": "examples.html#physika-classes"
+      },
+      {
+        "id": "symbolic",
+        "title": "Symbolic math",
+        "description": "Manipulate equations as symbols",
+        "source": "examples/example_symbolic.phyk",
+        "docs": "examples.html#symbolic-support"
+      },
+      {
+        "id": "differentiable-if",
+        "title": "Gradients through if",
+        "description": "Differentiate a branching function",
+        "source": "examples/diff_ifelse.phyk",
+        "docs": "examples.html#differentiable-conditional"
+      },
+      {
+        "id": "greek",
+        "title": "Greek letters",
+        "description": "Write code that looks like maths",
+        "source": "examples/greek_letter_and_scientific_notation.phyk",
+        "docs": "examples.html#greek-letters-and-scientifc-notation"
+      }
+    ]
+  }
+]

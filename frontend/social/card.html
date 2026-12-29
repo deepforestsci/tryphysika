@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Source of public/social.png, the picture shown when a link is shared.
+     To redraw it: npm run dev, open /social/card.html and save a 1200x630
+     screenshot. It is not part of the built site. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Social card</title>
+    <script type="module">
+      import "@fontsource-variable/manrope";
+      import "@fontsource-variable/jetbrains-mono";
+      import "/src/style.css";
+    </script>
+    <style>
+      /* "body" in front, to outrank style.css. */
+      html body {
+        width: 1200px;
+        height: 630px;
+        flex-direction: row;
+        align-items: center;
+        gap: 56px;
+        padding: 0 64px;
+      }
+      body .words {
+        flex: 1;
+      }
+      body .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 34px;
+        font-weight: 550;
+        letter-spacing: -1.2px;
+      }
+      body .brand b {
+        font-weight: 850;
+      }
+      body h1 {
+        margin: 44px 0 20px;
+        font-size: 66px;
+        font-weight: 850;
+        line-height: 1.06;
+        letter-spacing: -3px;
+      }
+      body .words p {
+        font-size: 27px;
+        font-weight: 600;
+        line-height: 1.45;
+      }
+      body .card {
+        flex: none;
+        width: 560px;
+        border-radius: 28px;
+        box-shadow: 0 18px 50px #1b3a6424;
+      }
+      body .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 22px 20px 32px;
+        border-bottom: 1px solid var(--line);
+        font-size: 26px;
+        font-weight: 850;
+        letter-spacing: -0.7px;
+      }
+      body .run {
+        padding: 11px 24px;
+        border-radius: 13px;
+        background: var(--blue);
+        color: white;
+        font-size: 23px;
+        letter-spacing: 0;
+      }
+      body pre {
+        margin: 0;
+        padding: 26px 32px;
+        font: 550 27px/1.6 var(--mono);
+      }
+      body pre + pre {
+        border-top: 1px solid var(--line);
+        background: #f5f9ff;
+      }
+      body i {
+        color: var(--blue-text);
+        font-style: normal;
+        font-weight: 700;
+      }
+      body u {
+        color: var(--green);
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="words">
+      <div class="brand">
+        <img src="/logo.png" alt="" width="64" height="64" /><span
+          ><b>Physika</b> Playground</span
+        >
+      </div>
+      <h1>Write physics.<br />Run it here.</h1>
+      <p>A typed, differentiable language for physical systems, in your browser.</p>
+    </div>
+    <div class="card">
+      <div class="top">Kinetic energy<span class="run">Run</span></div>
+      <pre>m : <i>ℝ</i> = <u>3.0</u>
+v : <i>ℝ</i>[<u>3</u>] = [<u>1.0</u>, <u>2.0</u>, <u>3.0</u>]
+E : <i>ℝ</i>[<u>3</u>] = <u>0.5</u> * m * v * v
+E</pre>
+      <pre><u>✓ No type errors found</u>
+[1.5, 6.0, 13.5] <i>∈ ℝ[3]</i></pre>
+    </div>
+  </body>
+</html>

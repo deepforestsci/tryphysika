@@ -89,7 +89,8 @@ jobs:
       - name: Build proxy
         uses: docker/build-push-action@v7
         with:
-          context: deploy/caddy
+          context: .
+          file: deploy/caddy/Dockerfile
           load: true
           tags: ${{ env.CADDY }}:${{ env.TAG }}
           cache-from: type=gha,scope=caddy
@@ -102,9 +103,9 @@ jobs:
         timeout-minutes: 3
         run: docker compose -f deploy/compose.yaml exec -T app python - < tests/isolation.py
 
-      - name: Physika examples
+      - name: Sample programs
         timeout-minutes: 3
-        run: docker compose -f deploy/compose.yaml exec -T app python - < tests/examples.py
+        run: docker compose -f deploy/compose.yaml exec -T app python - < tests/samples.py
 
       - name: End-to-end tests
         timeout-minutes: 3

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Physika Playground</title>
+    <meta
+      name="description"
+      content="Write and run Physika in your browser. Physika is a differentiable, type-checked language for modelling physical systems."
+    />
+    <!-- Link previews. No og:url: some sites would then replace a link to an
+         example with one to the front page. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Physika" />
+    <meta property="og:title" content="Physika Playground" />
+    <meta
+      property="og:description"
+      content="Write and run Physika, a language for modelling physical systems, in your browser."
+    />
+    <meta property="og:image" content="https://tryphysika.com/social.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Physika Playground: a short Physika program and its output"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">
+        <img src="/logo.png" alt="" width="40" height="40" /><span
+          ><b>Physika</b> Playground</span
+        >
+      </a>
+      <nav aria-label="Main">
+        <a href="/" aria-current="page"><i data-icon="code"></i>Playground</a>
+        <a
+          href="https://physika.readthedocs.io/en/latest/"
+          target="_blank"
+          rel="noopener"
+          ><i data-icon="book"></i>Docs<i data-icon="external" class="out"></i
+        ></a>
+      </nav>
+      <div class="tools">
+        <a
+          href="https://github.com/deepforestsci/physika"
+          target="_blank"
+          rel="noopener"
+          title="Physika on GitHub"
+          aria-label="Physika on GitHub"
+          ><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+            /></svg
+        ></a>
+      </div>
+    </header>
+
+    <main>
+      <aside id="files" class="card" aria-label="Files">
+        <div class="files-head">
+          <button type="button" id="new" title="New file">
+            <i data-icon="add"></i>New file<kbd id="new-key"></kbd>
+          </button>
+          <button
+            type="button"
+            id="import"
+            title="Import .phyk files from your computer"
+            aria-label="Import .phyk files from your computer"
+          >
+            <i data-icon="import"></i>
+          </button>
+          <input id="import-files" type="file" multiple hidden />
+          <button id="close-files" class="icon" aria-label="Close files">
+            <i data-icon="close"></i>
+          </button>
+          <label class="search">
+            <i data-icon="search"></i>
+            <input
+              id="search"
+              type="search"
+              placeholder="Search files"
+              aria-label="Search files and examples"
+              title="Search"
+              autocomplete="off"
+            />
+            <kbd id="search-key"></kbd>
+          </label>
+        </div>
+        <div id="list"></div>
+      </aside>
+      <div id="scrim"></div>
+
+      <section class="card" aria-label="Code">
+        <div class="bar code-bar">
+          <button type="button" id="open-files" class="soft">
+            <i data-icon="files"></i>Files
+          </button>
+          <button
+            type="button"
+            id="new-small"
+            class="soft"
+            aria-label="New file"
+          >
+            <i data-icon="add"></i>New
+          </button>
+          <div class="title">
+            <div class="name">
+              <h1 id="title"></h1>
+              <button
+                type="button"
+                id="rename"
+                class="tool"
+                title="Rename"
+                aria-label="Rename this file"
+                hidden
+              >
+                <i data-icon="rename"></i>
+              </button>
+            </div>
+            <a id="docs" target="_blank" rel="noopener" hidden
+              ><i data-icon="book"></i>Read about this</a
+            >
+          </div>
+          <button
+            id="reset"
+            class="icon"
+            title="Undo all unsaved changes"
+            aria-label="Undo all unsaved changes"
+            hidden
+          >
+            <i data-icon="reset"></i>
+          </button>
+          <button id="save" class="icon" title="Save" aria-label="Save">
+            <i data-icon="save"></i>
+          </button>
+          <button
+            id="copy"
+            class="icon"
+            title="Copy the code"
+            aria-label="Copy the code"
+          >
+            <i data-icon="copy"></i>
+          </button>
+          <button
+            id="share"
+            class="icon"
+            title="Copy a link to this code"
+            aria-label="Copy a link to this code"
+          >
+            <i data-icon="link"></i>
+          </button>
+          <button id="run" class="primary" title="Run">
+            <i data-icon="play"></i><span>Run</span><kbd id="run-key"></kbd>
+          </button>
+        </div>
+        <div id="editor"></div>
+        <div class="symbol-bar">
+          <div id="symbols" role="toolbar" aria-label="Insert a symbol"></div>
+          <p>Type <code>\</code> for symbols</p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Output">
+        <div class="bar">
+          <div class="title"><h2>Output</h2></div>
+          <span id="status" role="status"></span>
+        </div>
+        <div id="output" tabindex="0" aria-label="Program output"></div>
+      </section>
+    </main>
+
+    <div id="toast" role="status" hidden>
+      <span></span><button type="button">Undo</button>
+    </div>
+    <dialog id="zoom" aria-label="Plot"></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

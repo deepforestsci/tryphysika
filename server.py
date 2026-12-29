@@ -1,4 +1,4 @@
-"""Try Physika web server.
+"""Physika Playground API.
 
 Physika programs compile to Python and are exec'd, so every request to /run
 must be treated as arbitrary code. Each run therefore gets:
@@ -9,18 +9,20 @@ must be treated as arbitrary code. Each run therefore gets:
 Network and filesystem isolation come from the container (deploy/compose.yaml).
 """
 import asyncio
+import base64
 import logging
 import os
 import shutil
+import stat
 import sys
 import tempfile
 from collections import Counter
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 log = logging.getLogger("uvicorn.error")
@@ -38,9 +40,14 @@ RUN_TIMEOUT = _env("RUN_TIMEOUT", 20)  # seconds
 RUN_MEMORY_MB = _env("RUN_MEMORY_MB", 600)
 MAX_OUTPUT = _env("MAX_OUTPUT_BYTES", 64 * 1024)  # per stream
 MAX_SOURCE = _env("MAX_SOURCE_CHARS", 64 * 1024)
+MAX_PLOTS = 4
+MAX_PLOT_BYTES = 1024 * 1024
+IMAGE_TYPES = {"image/png": b"\x89PNG\r\n\x1a\n", "image/gif": b"GIF89a"}
 RUN_DIR = os.environ.get("RUN_DIR") or tempfile.gettempdir()
 FIRST_UID = 20001
 MPL_CACHE = os.environ.get("MPLCONFIGDIR")  # prebuilt font cache
+HERE = Path(__file__).resolve().parent
+SAMPLES = os.environ.get("SAMPLES", HERE / "samples.json")
 INTERPRETER = [sys.executable, "-m", "physika.execute"]
 
 # Switching uid needs root. Without it (local development) programs run as
@@ -62,7 +69,6 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None,
               openapi_url=None)
-app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 class Code(BaseModel):
@@ -71,7 +77,8 @@ class Code(BaseModel):
 
 def error(status: int, message: str, retry_after: int | None = None):
     headers = {"Retry-After": str(retry_after)} if retry_after else None
-    return JSONResponse({"stdout": "", "stderr": message}, status, headers)
+    return JSONResponse({"stdout": "", "stderr": message, "plots": []},
+                        status, headers)
 
 
 @app.exception_handler(RequestValidationError)
@@ -80,9 +87,9 @@ async def invalid(_: Request, __: RequestValidationError):
                  f"{MAX_SOURCE // 1024}K characters.")
 
 
-@app.get("/")
-def home():
-    return FileResponse("index.html")
+@app.get("/samples")
+def samples():
+    return FileResponse(SAMPLES, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/healthz")
@@ -130,7 +137,10 @@ async def execute(source: str, uid: int) -> dict:
             os.mkdir(mpl_dir)
         command = [*INTERPRETER, path]
         identity = {}
+        plot_dir = os.path.join(workdir, ".plots")
+        os.mkdir(plot_dir)
         if ISOLATED:
+            os.chown(plot_dir, uid, uid)
             os.chown(workdir, uid, uid)
             os.chown(path, uid, uid)
             for root, _, files in os.walk(mpl_dir):
@@ -165,11 +175,50 @@ async def execute(source: str, uid: int) -> dict:
         stderr = err.decode(errors="replace")
         if note:
             stderr += ("\n" if stderr and stderr[-1] != "\n" else "") + note
-        return {"stdout": out.decode(errors="replace"), "stderr": stderr}
+        return {
+            "stdout": out.decode(errors="replace"),
+            "stderr": stderr,
+            "plots": await asyncio.to_thread(read_plots, workdir),
+        }
     finally:
         if proc is not None:
             await kill(proc, uid)
         await asyncio.to_thread(shutil.rmtree, workdir, ignore_errors=True)
+
+
+def read_plots(workdir: str) -> list[str]:
+    """Images left in .plots, as data URIs.
+
+    The program controls everything here and we read as root, so never follow
+    a link and accept only small regular files.
+    """
+    plots = []
+    nofollow = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    try:
+        root = os.open(workdir, nofollow | os.O_DIRECTORY)
+    except OSError:
+        return plots
+    folder = None
+    try:
+        folder = os.open(".plots", nofollow | os.O_DIRECTORY, dir_fd=root)
+        for i in range(MAX_PLOTS):
+            with open(os.open(str(i), nofollow, dir_fd=folder),
+                      "rb") as f:
+                if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                    break
+                data = f.read(MAX_PLOT_BYTES + 1)
+            kind = next((name for name, magic in IMAGE_TYPES.items()
+                         if data.startswith(magic)), None)
+            if kind and len(data) <= MAX_PLOT_BYTES:
+                plots.append(f"data:{kind};base64,"
+                             + base64.b64encode(data).decode())
+    except OSError:
+        pass  # no more plots
+    finally:
+        if folder is not None:
+            os.close(folder)
+        os.close(root)
+    return plots
 
 
 def child_env(workdir: str) -> dict:
@@ -178,14 +227,15 @@ def child_env(workdir: str) -> dict:
         "HOME": workdir,
         "TMPDIR": workdir,
         "LANG": "C.UTF-8",
-        "MPLBACKEND": "Agg",
+        "MPLBACKEND": "module://plot_backend",
+        "PLOT_DIR": os.path.join(workdir, ".plots"),
         "MPLCONFIGDIR": os.path.join(workdir, ".mpl"),
         "OMP_NUM_THREADS": "1",  # torch otherwise spawns a thread per core
         "PYTHONUNBUFFERED": "1",  # keep partial output on timeout
         "PYTHONDONTWRITEBYTECODE": "1",
     }
-    if "PYTHONPATH" in os.environ:
-        env["PYTHONPATH"] = os.environ["PYTHONPATH"]
+    env["PYTHONPATH"] = os.pathsep.join(
+        filter(None, [str(HERE / "sandbox"), os.environ.get("PYTHONPATH")]))
     return env
 
 

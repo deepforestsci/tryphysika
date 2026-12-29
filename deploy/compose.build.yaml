@@ -4,4 +4,6 @@ services:
   app:
     build: ..
   caddy:
-    build: ./caddy
+    build:
+      context: ..
+      dockerfile: deploy/caddy/Dockerfile

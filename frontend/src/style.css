@@ -81,6 +81,50 @@ p {
   line-height: 1.6;
 }
 
+/* Scrollbars: drawn by us, and seen only while an area is hovered or scrolled
+   (main.js sets .scrolling). Touch screens already hide theirs. */
+@property --thumb {
+  syntax: "<color>";
+  inherits: true; /* from an area to its scrollbar */
+  initial-value: transparent;
+}
+@media (pointer: fine) {
+  * {
+    --thumb: transparent; /* not the colour of the area around it */
+    transition: --thumb 0.25s;
+  }
+  :is(*:hover, .scrolling) {
+    --thumb: #b9cce4;
+  }
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border: 3px solid transparent;
+    border-radius: 6px;
+    background: var(--thumb) content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #7fa9e8;
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--blue);
+  }
+  /* Firefox has no such parts, only a width and colours. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--thumb) transparent;
+    }
+  }
+}
+
 /* Header */
 header {
   position: relative;
@@ -240,6 +284,35 @@ kbd {
 }
 
 /* Examples */
+#samples .own {
+  flex: none;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 12px 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+  text-align: left;
+}
+#samples .own:hover {
+  background: #d8e7ff;
+}
+#samples .own[aria-current] {
+  background: var(--blue);
+  color: white;
+}
+.own b {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+}
+.own span {
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
 .samples-head {
   flex: none;
   display: grid;
@@ -286,7 +359,8 @@ kbd {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 10px 12px;
+  padding: 0 0 12px 10px;
+  scrollbar-gutter: stable;
 }
 #sample-list h3 {
   position: sticky;
@@ -347,6 +421,9 @@ kbd {
 }
 .cm-editor .cm-line {
   padding: 0 18px 0 10px;
+}
+.cm-editor .cm-placeholder {
+  color: var(--muted);
 }
 .cm-editor .cm-gutters {
   border: 0;
@@ -553,8 +630,24 @@ details pre {
   #close-samples {
     display: flex;
   }
-  .soft {
-    margin-right: 6px;
+  .own.soft[aria-current],
+  #samples .own {
+    display: none;
+  }
+  /* The title and Run get their own row. */
+  .bar:has(.soft) {
+    flex-wrap: wrap;
+  }
+  .bar:has(.soft) .title {
+    order: -2;
+    flex-basis: calc(100% - 140px);
+    padding-left: 4px;
+  }
+  #run {
+    order: -1;
+  }
+  #share {
+    margin-left: auto;
   }
   #samples {
     position: fixed;
@@ -603,6 +696,10 @@ details pre {
   .tools a {
     padding: 8px;
   }
+  .soft {
+    padding: 9px;
+    font-size: 13px;
+  }
   nav {
     position: static;
     order: 3;
@@ -640,19 +737,6 @@ details pre {
   #symbols button {
     width: 40px;
     height: 40px;
-  }
-}
-@media (max-width: 520px) {
-  .bar {
-    flex-wrap: wrap;
-  }
-  .bar .title {
-    order: -1;
-    flex-basis: 100%;
-    padding-left: 4px;
-  }
-  .soft {
-    margin-right: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

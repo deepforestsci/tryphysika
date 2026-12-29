@@ -7,6 +7,7 @@ import {
   ExternalLink,
   LayoutGrid,
   Link,
+  PencilLine,
   Play,
   RotateCcw,
   Search,
@@ -23,6 +24,7 @@ const icons = {
   external: ExternalLink,
   library: LayoutGrid,
   link: Link,
+  pencil: PencilLine,
   play: Play,
   reset: RotateCcw,
   search: Search,
@@ -48,7 +50,8 @@ E : ℝ[3] = 0.5 * m * v * v
 E
 `;
 let samples = [];
-let current = null; // the sample being edited, if any
+let current = null; // the sample being edited, or null for the visitor's own code
+let mine = ""; // the visitor's own code, kept while they look at samples
 
 const editor = createEditor($("editor"), {
   onChange: () => {
@@ -59,10 +62,11 @@ const editor = createEditor($("editor"), {
 });
 
 function save() {
+  if (!current) mine = editor.code;
   try {
     localStorage.setItem(
       SAVED,
-      JSON.stringify({ code: editor.code, sample: current?.id }),
+      JSON.stringify({ code: editor.code, sample: current?.id, mine }),
     );
   } catch {
     // Private browsing: the code just is not remembered.
@@ -80,9 +84,12 @@ function saved() {
 const edited = () => !!current && editor.code !== current.code;
 
 function updateTitle() {
-  $("title").textContent = current?.title ?? "Your program";
+  $("title").textContent = current?.title ?? "Your code";
   $("title").classList.toggle("edited", edited());
   $("docs").hidden = !current;
+  $("own-hint").textContent = mine.trim()
+    ? "Your program is kept here"
+    : "Start from a blank page";
   if (current) $("docs").href = current.docs;
   $("reset").hidden = !edited();
 }
@@ -97,23 +104,34 @@ function open(sample, code = sample?.code ?? "") {
       button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
   }
+  for (const button of ownButtons) {
+    if (sample) button.removeAttribute("aria-current");
+    else button.setAttribute("aria-current", "true");
+  }
 }
 
+// Switch to a sample, or to the visitor's own code.
 function choose(sample) {
   const before = { sample: current, code: editor.code };
-  // Only offer to undo when something the visitor wrote was replaced.
-  const losing = before.code.trim() && (!current || edited());
-  open(sample);
-  history.replaceState(null, "", "?example=" + sample.id);
+  const losing = edited() && sample !== current;
+  open(sample, sample ? sample.code : mine);
+  history.replaceState(null, "", sample ? "?example=" + sample.id : "/");
   showIdle(sample);
   $("status").textContent = "";
   toggleSamples(false);
   if (losing)
-    toast("Your code was replaced.", () => {
+    toast("Your changes to the example were dropped.", () => {
       open(before.sample, before.code);
-      history.replaceState(null, "", "/");
+      history.replaceState(null, "", "?example=" + before.sample.id);
     });
 }
+
+const ownButtons = document.querySelectorAll(".own");
+for (const button of ownButtons)
+  button.onclick = () => {
+    choose(null);
+    editor.focus();
+  };
 
 // ---- Examples --------------------------------------------------------------
 
@@ -216,6 +234,24 @@ function toast(message, undo) {
   toastTimer = setTimeout(() => (box.hidden = true), undo ? 9000 : 3000);
 }
 
+// ---- Scrollbars ------------------------------------------------------------
+
+// style.css shows a scrollbar while its area is hovered or has this class.
+const scrolling = new WeakMap();
+addEventListener(
+  "scroll",
+  ({ target }) => {
+    const area = target === document ? document.documentElement : target;
+    area.classList.add("scrolling");
+    clearTimeout(scrolling.get(area));
+    scrolling.set(
+      area,
+      setTimeout(() => area.classList.remove("scrolling"), 900),
+    );
+  },
+  { capture: true, passive: true },
+);
+
 // ---- Symbols ---------------------------------------------------------------
 
 for (const [symbol, name, meaning] of symbols) {
@@ -235,6 +271,11 @@ for (const [symbol, name, meaning] of symbols) {
 let running = false;
 async function run() {
   if (running) return;
+  if (!editor.code.trim()) {
+    toast("Write some code first, or pick an example.");
+    editor.focus();
+    return;
+  }
   running = true;
   $("run").disabled = true;
   const started = performance.now();
@@ -285,6 +326,7 @@ async function start() {
   const shared = /^#code=([\w-]+)$/.exec(location.hash)?.[1];
   const wanted = find(new URLSearchParams(location.search).get("example"));
   const last = saved();
+  mine = last?.mine ?? (last && !last.sample ? last.code : "");
   let code;
   try {
     code = shared && decode(shared);
@@ -292,10 +334,14 @@ async function start() {
     // A damaged link: fall through to the normal start page.
   }
   if (code) {
+    const before = mine;
     open(null, code);
     history.replaceState(null, "", "/");
+    if (before.trim() && before !== code)
+      toast("Shared code opened in place of yours.", () => open(null, before));
   } else if (wanted && last?.sample !== wanted.id) open(wanted);
-  else if (last?.code?.trim()) open(find(last.sample), last.code);
+  else if (last && !find(last.sample)) open(null, mine || last.code);
+  else if (last?.code.trim()) open(find(last.sample), last.code);
   else if (all.length) open(all[0]);
   else open(null, FALLBACK);
   showIdle(current);

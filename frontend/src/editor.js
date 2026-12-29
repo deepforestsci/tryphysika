@@ -27,6 +27,7 @@ import {
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
+  placeholder,
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 
@@ -133,10 +134,11 @@ const indentAfterColon = (context, pos) => {
 };
 
 export function createEditor(parent, { onChange, onRun }) {
-  const view = new EditorView({
-    parent,
-    state: EditorState.create({
+  const createState = (doc) =>
+    EditorState.create({
+      doc,
       extensions: [
+        placeholder("Write your Physika program here"),
         Prec.highest(
           keymap.of([
             { key: "Mod-Enter", run: () => (onRun(), true) },
@@ -171,18 +173,19 @@ export function createEditor(parent, { onChange, onRun }) {
         EditorView.updateListener.of((u) => u.docChanged && onChange()),
         indentService.of(indentAfterColon),
       ],
-    }),
-  });
+    });
+  const view = new EditorView({ parent, state: createState("") });
   return {
     get code() {
       return view.state.doc.toString();
     },
     set code(text) {
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: text },
-        selection: { anchor: 0 },
-      });
+      // A new state, so that undo cannot bring back another program's text.
+      view.setState(createState(text));
       view.scrollDOM.scrollTop = 0;
+    },
+    focus() {
+      view.focus();
     },
     insert(text) {
       view.dispatch(view.state.replaceSelection(text));

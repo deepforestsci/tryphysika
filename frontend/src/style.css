@@ -612,7 +612,7 @@ input.rename {
   background: var(--current-line);
 }
 .cm-editor .cm-tooltip {
-  overflow: hidden;
+  z-index: 5;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
@@ -625,6 +625,7 @@ input.rename {
   text-overflow: ellipsis;
 }
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+  border-radius: 11px;
   max-width: min(460px, calc(100vw - 40px));
 }
 .cm-editor .cm-completionDetail {
@@ -639,6 +640,74 @@ input.rename {
 }
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
   background: var(--blue);
+}
+.cm-editor .cm-tooltip.cm-completionInfo {
+  width: max-content;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 0;
+}
+.function-card {
+  overflow-y: auto;
+  box-sizing: border-box;
+  max-width: min(420px, calc(100vw - 32px));
+  max-height: min(430px, 60dvh);
+  padding: 13px 16px;
+  color: var(--text);
+  font:
+    550 13px/1.5 "Manrope Variable",
+    sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.function-card > * {
+  margin: 0 0 9px;
+}
+.function-card > :last-child {
+  margin-bottom: 0;
+}
+.function-title,
+.function-card :is(code, pre, dt) {
+  font: 600 12.5px/1.5 var(--mono);
+}
+.function-title {
+  color: var(--muted);
+}
+.function-title b {
+  color: var(--code-builtin);
+  font-size: 14px;
+  font-weight: 750;
+}
+.function-card :is(code, dt) {
+  color: var(--ink);
+}
+.function-card dd {
+  margin: 0 0 6px 14px;
+}
+.function-card small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.function-card pre {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.function-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.function-links a {
+  color: var(--blue-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.function-links a:hover {
+  text-decoration: underline;
 }
 .symbol-bar {
   position: relative;

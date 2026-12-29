@@ -32,11 +32,13 @@ import {
   EditorView,
   highlightActiveLine,
   highlightActiveLineGutter,
+  hoverTooltip,
   keymap,
   lineNumbers,
   placeholder,
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
+import { functionCard } from "./function-card.js";
 import {
   inSuperscript,
   superscripts,
@@ -146,9 +148,51 @@ const functionCompletion = (context) => {
   const start = typed.text.toLowerCase();
   const options = [...functions]
     .filter(([name]) => name.toLowerCase().startsWith(start))
-    .map(([label, detail]) => ({ label, detail, apply: insertCall }));
+    .map(([label, info]) => ({
+      label,
+      detail: info.path,
+      info: () => functionCard(info),
+      apply: insertCall,
+    }));
   return options.length ? { from: typed.from, options, filter: false } : null;
 };
+
+// Beside the suggestions, or below or above them on a narrow screen.
+const placeCard = (view, list, option, card, space) => {
+  const gap = 6;
+  const width = card.right - card.left;
+  const height = card.bottom - card.top;
+  const top =
+    Math.max(space.top, Math.min(option.top, space.bottom - height)) - list.top;
+  if (list.right + gap + width <= space.right)
+    return { style: `top: ${top}px; left: calc(100% + ${gap}px)` };
+  if (list.left - gap - width >= space.left)
+    return { style: `top: ${top}px; right: calc(100% + ${gap}px)` };
+  const left =
+    Math.max(space.left, Math.min(list.left, space.right - width - gap)) -
+    list.left;
+  const above = list.top - space.top > space.bottom - list.bottom;
+  const side = above ? "bottom" : "top";
+  return { style: `${side}: calc(100% + ${gap}px); left: ${left}px` };
+};
+
+const functionHover = hoverTooltip(({ state }, pos, side) => {
+  const line = state.doc.lineAt(pos);
+  for (const match of line.text.matchAll(/[\p{L}_][\p{L}\p{N}\p{M}_]*/gu)) {
+    const from = line.from + match.index;
+    const end = from + match[0].length;
+    if (pos < from || pos > end) continue;
+    if ((pos === from && side < 0) || (pos === end && side > 0)) continue;
+    const info = functions.get(match[0]);
+    const place = syntaxTree(state).resolveInner(from, 1).name;
+    // Not in text, nor for a function of the same name in this program.
+    if (!info || /comment|string|definition/i.test(place)) return null;
+    if (new RegExp(`^\\s*def ${match[0]}\\b`, "m").test(state.doc.toString()))
+      return null;
+    return { pos: from, end, create: () => ({ dom: functionCard(info) }) };
+  }
+  return null;
+});
 
 const indentAfterColon = (context, pos) => {
   const line = context.lineAt(pos, -1);
@@ -208,7 +252,9 @@ export function createEditor(
         autocompletion({
           override: [symbolCompletion, functionCompletion],
           icons: false,
+          positionInfo: placeCard,
         }),
+        functionHover,
         language.of(physika()),
         syntaxHighlighting(colors),
         EditorView.lineWrapping,
@@ -256,7 +302,7 @@ export function createEditor(
     setWords(words) {
       keywords = new Set(["this", ...words.keywords]);
       types = new Set(words.types);
-      functions = new Map(words.functions.map((f) => [f.name, f.meaning]));
+      functions = new Map(words.functions.map((f) => [f.name, f]));
       view.dispatch({ effects: language.reconfigure(physika()) });
     },
     toggleSuperscript() {

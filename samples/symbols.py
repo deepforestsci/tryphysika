@@ -9,14 +9,8 @@ the language gets a button. Greek letters that are only names go in a group of
 their own. LABELS adds nothing to the list; it only gives symbols a friendlier
 name, and those in it come first, in this order.
 
-Functions: Physika has no list of them, so every name that appears in its source
-is tried as a function call. Those that its code generator turns into something
-other than a plain call are built in. So are the functions of its runtime, which
-programs run inside, and any plain Python function that Physika itself calls.
+Functions and their documentation: see functions.py.
 """
-import ast
-import builtins
-import inspect
 import json
 import re
 import sys
@@ -24,9 +18,8 @@ import unicodedata
 from pathlib import Path
 
 import physika.parser  # noqa: F401  (adds the language features to the lexer)
-from physika import runtime
+from functions import functions, names_in_source
 from physika.lexer import lexer, reserved
-from physika.utils.ast_utils import ast_to_torch_expr
 
 # symbol: (what to type after \, meaning)
 LABELS = {
@@ -126,66 +119,14 @@ def collect() -> dict:
             "greek": greek, "other": other, "superscripts": superscripts}
 
 
-def names_in_source() -> tuple[set, set]:
-    """Every name written as text in Physika, and those it calls itself."""
-    names, called = set(), set()
-    for path in Path(runtime.__file__).parent.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text("utf-8"))):
-            match node:
-                case ast.Constant(value=str(text)):
-                    names.add(text.removeprefix("call:"))
-                case ast.Tuple(elts=[ast.Constant(value="call"),
-                                     ast.Constant(value=str(text)), *_]):
-                    called.add(text)
-    return {name for name in names if name.isidentifier()}, called
-
-
-def generated(name: str) -> str | None:
-    """The Python that a call becomes, if Physika treats the name specially."""
-    for count in range(1, 5):
-        args = [f"a{i}" for i in range(count)]
-        try:
-            code = ast_to_torch_expr(("call", name, [("var", a) for a in args]))
-        except Exception:
-            continue  # wants another number of arguments
-        if code != f"{name}({', '.join(args)})":
-            return code
-    return None
-
-
-def summary(function) -> str:
-    """The first sentence of its documentation."""
-    text = (inspect.getdoc(function) or "").split("\n\n")[0]
-    return " ".join(text.split()).split(". ")[0].rstrip(".")
-
-
 def words() -> dict:
-    names, called = names_in_source()
-    provided = {name: function for name, function
-                in inspect.getmembers(runtime, inspect.isfunction)
-                if function.__module__ == runtime.__name__}
-    functions = {}
-    for name in names:
-        code = tokens(name) == [("ID", name)] and generated(name)
-        if not code:
-            continue
-        inner = re.match(r"\w*", code)[0]
-        if inner in provided:  # grad is compute_grad inside
-            functions[name] = summary(provided.pop(inner))
-        else:
-            library = re.search(r"\b(?:torch|sp)\.[\w.]+", code)
-            functions[name] = re.sub(r"^sp\.", "sympy.",
-                                     library[0] if library else "")
-    functions |= {name: summary(f) for name, f in provided.items()}
-    for name in called - functions.keys():  # such as len
-        if inspect.isbuiltin(getattr(builtins, name, None)):
-            functions[name] = summary(getattr(builtins, name))
+    names = {name: [kind for kind, _ in tokens(name)]
+             for name in names_in_source()}
     return {
         "keywords": sorted(reserved),
-        "types": sorted(name for name in names
-                        if [kind for kind, _ in tokens(name)] == ["TYPE"]),
-        "functions": [{"name": name, "meaning": functions[name]}
-                      for name in sorted(functions, key=str.lower)],
+        "types": sorted(name for name in names if names[name] == ["TYPE"]),
+        "functions": functions({name for name in names
+                                if names[name] == ["ID"]}),
     }
 
 

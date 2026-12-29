@@ -94,6 +94,7 @@ export const symbols = [
   ["ℕ", "N", "natural number, used for ranges"],
   ["ℂ", "C", "complex number"],
   ["→", "to", "arrow, used in for-expressions"],
+  ["←", "leftarrow", "left arrow, used to give units"],
   ["∇", "nabla", "gradient"],
   ["π", "pi", "pi"],
   ["θ", "theta", "theta"],

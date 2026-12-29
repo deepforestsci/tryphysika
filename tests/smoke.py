@@ -59,10 +59,6 @@ status, body, _ = request("/samples")
 check("samples", status == 200 and sum(
     len(g["samples"]) for g in json.loads(body)) >= 15)
 
-status, body, _ = request("/simulator")
-assets = re.findall(r'(?:src|href)="(/simulator/[^"]+)"', body)
-check("simulator", status == 200 and "Physika Simulator" in body
-      and len(assets) >= 4 and all(request(a)[0] == 200 for a in assets))
 check("missing page", request("/nope")[0] == 404)
 
 status, body, _ = request("/run", 'x : ℝ = 2.0 * 21.0\nprint(x)\n')

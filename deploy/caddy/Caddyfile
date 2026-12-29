@@ -34,8 +34,6 @@
 	}
 	header ?Cache-Control "no-cache"
 	header /assets/* Cache-Control "public, max-age=31536000, immutable"
-	header /simulator/assets/* Cache-Control "public, max-age=31536000, immutable"
-	header /simulator/textures/* Cache-Control "public, max-age=86400"
 
 	rate_limit {
 		zone run {
@@ -62,7 +60,6 @@
 	handle @api {
 		import app
 	}
-	redir /simulator /simulator/ permanent
 	handle {
 		root /srv
 		file_server {

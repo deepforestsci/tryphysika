@@ -1,25 +1,21 @@
 # tryphysika
 
 Code for [tryphysika.com](https://tryphysika.com), an online playground for
-[Physika](https://github.com/deepforestsci/physika), with
-[Physika Simulator](https://github.com/vsaravind01/worldgame) at `/simulator`.
+[Physika](https://github.com/deepforestsci/physika).
 
 ## How it works
 
     browser ──HTTPS──> caddy ──unix socket──> app ──> one sandboxed process per run
                        TLS, rate limits,      FastAPI, queue
-                       playground and
-                       simulator (static)
+                       playground (static)
 
-- `frontend/`: the playground (Vite, CodeMirror). It shares its look with the
-  simulator.
+- `frontend/`: the playground (Vite, CodeMirror).
 - `samples/catalog.json`: the example programs. Their code is read from Physika's
   own docs and examples when the image is built, so it always matches the version
   that runs it.
 - `sandbox/`: code that runs next to user programs. It turns `plt.show()` into
   images.
-- `deploy/caddy/Dockerfile`: the web image. `SIMULATOR_REF` sets the simulator
-  version.
+- `deploy/caddy/Dockerfile`: the web image.
 
 Physika programs compile to Python and are executed, so `/run` is treated as
 arbitrary code:

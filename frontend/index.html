@@ -28,6 +28,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/theme.js"></script>
   </head>
   <body>
     <header>
@@ -46,6 +47,14 @@
         ></a>
       </nav>
       <div class="tools">
+        <button
+          type="button"
+          id="open-settings"
+          title="Settings"
+          aria-label="Settings"
+        >
+          <i data-icon="settings"></i>
+        </button>
         <a
           href="https://github.com/deepforestsci/physika"
           target="_blank"
@@ -199,6 +208,63 @@
       <span></span><button type="button">Undo</button>
     </div>
     <dialog id="zoom" aria-label="Plot"></dialog>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <header>
+        <h2 id="settings-title">Settings</h2>
+        <button
+          type="button"
+          id="close-settings"
+          class="icon"
+          aria-label="Close settings"
+        >
+          <i data-icon="close"></i>
+        </button>
+      </header>
+      <fieldset>
+        <legend>Theme</legend>
+        <div class="themes">
+          <label
+            ><input type="radio" name="theme" value="light" /><i
+              data-icon="sun"
+            ></i
+            >Light</label
+          >
+          <label
+            ><input type="radio" name="theme" value="dark" /><i
+              data-icon="moon"
+            ></i
+            >Dark</label
+          >
+          <label
+            ><input type="radio" name="theme" value="system" /><i
+              data-icon="system"
+            ></i
+            >System</label
+          >
+        </div>
+      </fieldset>
+      <div>
+        <div class="setting-row">
+          <span><b>Font size</b><small>For code and output</small></span>
+          <div class="stepper" role="group" aria-label="Font size">
+            <button type="button" id="smaller" aria-label="Smaller">
+              <i data-icon="smaller"></i>
+            </button>
+            <output id="size"></output>
+            <button type="button" id="larger" aria-label="Larger">
+              <i data-icon="larger"></i>
+            </button>
+          </div>
+        </div>
+        <div id="preview" aria-hidden="true">
+          <span>E : <i>ℝ</i> = <u>0.5</u> * m * v ** <u>2</u></span>
+        </div>
+      </div>
+      <footer>
+        <button type="button" id="defaults">Reset to defaults</button>
+        <button type="button" id="done" class="primary">Done</button>
+      </footer>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

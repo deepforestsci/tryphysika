@@ -1,5 +1,7 @@
 # tryphysika
 
+[![Physika Playground: write physics and run it in your browser](frontend/public/social.png)](https://tryphysika.com)
+
 Code for [tryphysika.com](https://tryphysika.com), an online playground for
 [Physika](https://github.com/deepforestsci/physika).
 

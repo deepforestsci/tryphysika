@@ -10,13 +10,16 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       font-family: system-ui, sans-serif;
       background: #121212;
       color: #fff;
     }
+
     header {
+      position: relative;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -25,7 +28,26 @@
       border-bottom: 1px solid #2a2a2a;
     }
     header img { height: 40px; }
-    header span { font-size: 20px; font-weight: 600; }
+    header .title { font-size: 30px; font-weight: 600; }
+    header .docs {
+      position: absolute;
+      right: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      text-decoration: none;
+      background: #0f766e;
+      border: 1px solid #0f766e;
+      border-radius: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    header .docs svg { width: 12px; height: 12px; flex-shrink: 0; }
+    header .docs:hover { background: #14958a; border-color: #14958a; }
+
     main { flex: 1; display: flex; min-height: 0; }
     .panel {
       flex: 1;
@@ -81,15 +103,40 @@
     }
     pre { white-space: pre-wrap; }
     @media (max-width: 700px) {
+      header { padding: 10px 12px; gap: 8px; }
+      header img { height: 28px; }
+      header .title { font-size: 18px; }
+
+      /* Docs: icon only, pinned right */
+      header .docs { right: 10px; padding: 6px 8px; }
+      header .docs span { display: none; }
+
+      /* stack the panels and let the page scroll */
+      body { height: auto; min-height: 100dvh; }
       main { flex-direction: column; }
+      .panel { flex: none; height: 50vh; min-height: 260px; }
       .panel + .panel { border-left: none; border-top: 1px solid #2a2a2a; }
+
+      .panel-title { padding: 0 14px; }
+      .inner { margin: 10px; }
+
+      textarea, pre { font-size: 16px; padding: 12px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <img src="/static/logo.png" alt="Physika">
-    <span>Try Physika</span>
+    <img src="./static/logo.png" alt="Physika">
+    <span class="title">Try Physika</span>
+    <a class="docs" href="https://physika.readthedocs.io/en/latest/"
+   target="_blank" rel="noopener noreferrer">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+  </svg>
+  <span>Docs</span>
+</a>
   </header>
 
   <main>

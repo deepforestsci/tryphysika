@@ -52,6 +52,7 @@ let functions = new Map();
 
 // Made again when the words arrive, so that the code is coloured again.
 const language = new Compartment();
+const wrapping = new Compartment();
 const physika = () =>
   StreamLanguage.define({
     startState: () => ({ defining: false }),
@@ -104,6 +105,7 @@ const colors = HighlightStyle.define([
 
 let suggestions = [];
 let letters = new Map(); // R for ℝ, offered without the backslash
+let arrows = new Map();
 export function setSymbols(symbols) {
   suggestions = symbols.map(({ symbol, name, meaning }) => ({
     label: "\\" + name,
@@ -117,6 +119,12 @@ export function setSymbols(symbols) {
     suggestions
       .map((option) => [option.label.slice(1), option])
       .filter(([name]) => /^[A-Z]$/.test(name)),
+  );
+  arrows = new Map(
+    Object.entries({ "->": "→", "<-": "←" }).map(([typed, arrow]) => [
+      typed,
+      suggestions.find((option) => option.apply === arrow),
+    ]),
   );
 }
 
@@ -156,6 +164,15 @@ const letterCompletion = (context) => {
   const rest = state.sliceDoc(0, typed.from) + " ? " + state.sliceDoc(pos);
   if (isVariable(rest, typed.text)) return null;
   // Without validFor, so that the next letter asks again.
+  return { from: typed.from, options: [option], filter: false };
+};
+
+// Typing -> offers → and <- offers ←. Never replaced unasked: Physika reads
+// a <-1 as "a is less than -1".
+const arrowCompletion = (context) => {
+  const typed = context.matchBefore(/[<>=-]+/);
+  const option = arrows.get(typed?.text);
+  if (!option || isProse(context.state, context.pos)) return null;
   return { from: typed.from, options: [option], filter: false };
 };
 
@@ -246,6 +263,8 @@ export function createEditor(
   parent,
   { onChange, onRun, onSuperscript, onMissing },
 ) {
+  let wrap = true;
+  const wrapLines = () => (wrap ? EditorView.lineWrapping : []);
   const createState = (doc) =>
     EditorState.create({
       doc,
@@ -287,14 +306,19 @@ export function createEditor(
         closeBrackets(),
         autocompletion({
           // In this order, so that Ctrl+Space lists a symbol first.
-          override: [symbolCompletion, letterCompletion, functionCompletion],
+          override: [
+            symbolCompletion,
+            letterCompletion,
+            arrowCompletion,
+            functionCompletion,
+          ],
           icons: false,
           positionInfo: placeCard,
         }),
         functionHover,
         language.of(physika()),
         syntaxHighlighting(colors),
-        EditorView.lineWrapping,
+        wrapping.of(wrapLines()),
         EditorView.contentAttributes.of({
           "aria-label": "Physika code",
           spellcheck: "false",
@@ -323,8 +347,10 @@ export function createEditor(
       view.scrollDOM.scrollTop = 0;
       onSuperscript(inSuperscript(view.state));
     },
-    // The font size changed.
-    measure() {
+    // The font size or word wrap may have changed.
+    applySettings(settings) {
+      wrap = settings.wrap;
+      view.dispatch({ effects: wrapping.reconfigure(wrapLines()) });
       view.requestMeasure();
     },
     focus() {

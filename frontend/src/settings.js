@@ -6,8 +6,9 @@ const $ = (id) => document.getElementById(id);
 const dialog = $("settings");
 const { applySettings } = window; // public/theme.js
 
-export function setUpSettings(onResize) {
+export function setUpSettings(onChange) {
   let settings = applySettings();
+  onChange(settings);
 
   // The size on screen: the chosen one, or the default for this screen.
   const size = () =>
@@ -22,7 +23,9 @@ export function setUpSettings(onResize) {
     $("size").textContent = `${size()} px`;
     $("smaller").disabled = size() <= MIN;
     $("larger").disabled = size() >= MAX;
-    $("defaults").disabled = settings.theme === "light" && !settings.size;
+    $("wrap").checked = settings.wrap;
+    $("defaults").disabled =
+      settings.theme === "light" && !settings.size && settings.wrap;
   }
 
   function change(changes) {
@@ -44,7 +47,7 @@ export function setUpSettings(onResize) {
 
   function refresh() {
     settings = applySettings();
-    onResize();
+    onChange(settings);
     show();
   }
 
@@ -58,10 +61,14 @@ export function setUpSettings(onResize) {
   dialog.onclick = (e) => {
     if (e.target === dialog) dialog.close();
   };
-  dialog.onchange = (e) => change({ theme: e.target.value });
+  dialog.onchange = ({ target }) =>
+    change(
+      target.id === "wrap" ? { wrap: target.checked } : { theme: target.value },
+    );
   $("smaller").onclick = () => change({ size: Math.max(MIN, size() - 1) });
   $("larger").onclick = () => change({ size: Math.min(MAX, size() + 1) });
-  $("defaults").onclick = () => change({ theme: "light", size: null });
+  $("defaults").onclick = () =>
+    change({ theme: "light", size: null, wrap: true });
 
   matchMedia("(prefers-color-scheme: dark)").onchange = refresh;
   addEventListener("storage", (e) => {

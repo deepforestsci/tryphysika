@@ -605,6 +605,10 @@ input.rename {
   background: none;
   color: var(--faint);
 }
+/* Without word wrap, code scrolls sideways under the line numbers. */
+.cm-editor:not(:has(.cm-lineWrapping)) .cm-gutters {
+  background: var(--surface);
+}
 .cm-editor .cm-lineNumbers .cm-gutterElement {
   padding: 0 8px 0 18px;
 }
@@ -1085,6 +1089,40 @@ details pre {
   text-align: center;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+}
+label.setting-row {
+  cursor: pointer;
+}
+#wrap {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#wrap::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  transition: translate 0.15s;
+}
+#wrap:checked {
+  background: var(--blue);
+}
+#wrap:checked::before {
+  translate: 18px;
+}
+#wrap:focus-visible {
+  outline: 3px solid var(--blue-text);
+  outline-offset: 2px;
 }
 #settings button:disabled {
   background: none;

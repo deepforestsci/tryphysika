@@ -175,7 +175,7 @@ const editor = createEditor($("editor"), {
   onSuperscript: (on) => $("superscript").setAttribute("aria-pressed", on),
   onMissing: (c) => toast(`Physika has no superscript ${c}.`),
 });
-setUpSettings(editor.measure);
+setUpSettings(editor.applySettings);
 
 const edited = () => editor.code !== current.code;
 const hasDraft = ({ id, code }) => (getDraft(id) ?? code) !== code;

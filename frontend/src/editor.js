@@ -103,6 +103,7 @@ const colors = HighlightStyle.define([
 ]);
 
 let suggestions = [];
+let letters = new Map(); // R for ℝ, offered without the backslash
 export function setSymbols(symbols) {
   suggestions = symbols.map(({ symbol, name, meaning }) => ({
     label: "\\" + name,
@@ -112,6 +113,11 @@ export function setSymbols(symbols) {
     apply: symbol,
     boost: name.startsWith("sup") ? -50 : 0, // many, and seldom wanted
   }));
+  letters = new Map(
+    suggestions
+      .map((option) => [option.label.slice(1), option])
+      .filter(([name]) => /^[A-Z]$/.test(name)),
+  );
 }
 
 // Typing \pi offers π, as in most maths editors.
@@ -119,6 +125,38 @@ const symbolCompletion = (context) => {
   const typed = context.matchBefore(/\\\w*/);
   if (!typed || !suggestions.length) return null;
   return { from: typed.from, options: suggestions, validFor: /^\\\w*$/ };
+};
+
+// Text, or a new name: nothing to suggest or explain there.
+const isProse = (state, pos, side = -1) =>
+  /comment|string|definition/i.test(
+    syntaxTree(state).resolveInner(pos, side).name,
+  );
+
+// Whether the program has its own variable of this letter. After a colon or an
+// arrow it is a type, as in x : R = 3.0.
+const isVariable = (code, letter) => {
+  const edge = "[\\p{L}\\p{N}\\p{M}_]";
+  const name = `${letter}(?!${edge})`;
+  return new RegExp(
+    `(?<!${edge}|(?::|→|->)[ \\t]*)${name}[ \\t]*(?::|=(?!=))|` +
+      `(?<!${edge})for[ \\t]+${name}`,
+    "u",
+  ).test(code.replace(/#.*/g, ""));
+};
+
+// Typing R offers ℝ, unless it is part of a word or a name of the visitor's.
+const letterCompletion = (context) => {
+  const typed = context.matchBefore(/[\\\p{L}\p{N}\p{M}_]+/u);
+  const option = letters.get(typed?.text);
+  const { state, pos } = context;
+  if (!option || isProse(state, pos)) return null;
+  if (/^[\p{L}\p{N}\p{M}_]/u.test(state.sliceDoc(pos, pos + 2))) return null;
+  // All of the program but the letter being typed.
+  const rest = state.sliceDoc(0, typed.from) + " ? " + state.sliceDoc(pos);
+  if (isVariable(rest, typed.text)) return null;
+  // Without validFor, so that the next letter asks again.
+  return { from: typed.from, options: [option], filter: false };
 };
 
 const insertCall = (view, { label }, from, to) => {
@@ -138,8 +176,7 @@ const functionCompletion = (context) => {
   if (typed.text.length < 2 && !explicit) return null;
   if (state.sliceDoc(Math.max(0, typed.from - 1), typed.from) === "\\")
     return null; // \sum
-  const place = syntaxTree(state).resolveInner(context.pos, -1).name;
-  if (/comment|string|definition/i.test(place)) return null;
+  if (isProse(state, context.pos)) return null;
   // The visitor's own name, used elsewhere too.
   const names =
     state.doc.toString().match(/[\p{L}_][\p{L}\p{N}\p{M}_]*/gu) ?? [];
@@ -184,9 +221,8 @@ const functionHover = hoverTooltip(({ state }, pos, side) => {
     if (pos < from || pos > end) continue;
     if ((pos === from && side < 0) || (pos === end && side > 0)) continue;
     const info = functions.get(match[0]);
-    const place = syntaxTree(state).resolveInner(from, 1).name;
     // Not in text, nor for a function of the same name in this program.
-    if (!info || /comment|string|definition/i.test(place)) return null;
+    if (!info || isProse(state, from, 1)) return null;
     if (new RegExp(`^\\s*def ${match[0]}\\b`, "m").test(state.doc.toString()))
       return null;
     return { pos: from, end, create: () => ({ dom: functionCard(info) }) };
@@ -250,7 +286,8 @@ export function createEditor(
         bracketMatching(),
         closeBrackets(),
         autocompletion({
-          override: [symbolCompletion, functionCompletion],
+          // In this order, so that Ctrl+Space lists a symbol first.
+          override: [symbolCompletion, letterCompletion, functionCompletion],
           icons: false,
           positionInfo: placeCard,
         }),

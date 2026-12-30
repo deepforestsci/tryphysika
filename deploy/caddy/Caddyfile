@@ -27,9 +27,9 @@
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		X-Frame-Options SAMEORIGIN
+		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		-Server
 	}
 	header ?Cache-Control "no-cache"
@@ -56,7 +56,7 @@
 		max_size 512KB
 	}
 
-	@api path /run /samples /symbols /healthz
+	@api path /run /samples /symbols /sitemap.xml /healthz
 	handle @api {
 		import app
 	}

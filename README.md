@@ -23,6 +23,10 @@ Code for [tryphysika.com](https://tryphysika.com), an online playground for
   images.
 - `deploy/caddy/Dockerfile`: the web image.
 
+For search engines, `frontend/index.html` describes the front page, the script
+gives each example its own title, description and canonical address, and
+`server.py` lists the examples in `/sitemap.xml`.
+
 Physika programs compile to Python and are executed, so `/run` is treated as
 arbitrary code:
 
@@ -71,7 +75,9 @@ dev server. Programs then run as you, without a sandbox:
 
 Nothing to do: every 15 minutes the workflow checks Physika's `main`, and builds,
 tests and deploys any new commit. If the tests fail, the site stays on the old
-version until the next Physika commit or a manual run of the workflow.
+version until the next Physika commit, the next week or a manual run of the
+workflow. The first check each week also rebuilds and deploys, to pick up security
+updates.
 
 `https://tryphysika.com/healthz` shows the Physika commit that is live. GitHub
 pauses the schedule after 60 days without activity in this repository; re-enable
@@ -82,7 +88,8 @@ it from the Actions tab.
 Pull requests are built and tested. A push to `main` also publishes the tested
 images to GHCR and deploys them, rolling back if health checks fail.
 
-Repository secrets:
+Secrets, best kept in the `production` environment and limited to the `main`
+branch:
 
 | Secret | Value |
 | --- | --- |

@@ -10,6 +10,7 @@ Network and filesystem isolation come from the container (deploy/compose.yaml).
 """
 import asyncio
 import base64
+import json
 import logging
 import os
 import shutil
@@ -19,10 +20,12 @@ import tempfile
 from collections import Counter
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
+from xml.sax.saxutils import escape
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 log = logging.getLogger("uvicorn.error")
@@ -50,6 +53,18 @@ HERE = Path(__file__).resolve().parent
 SAMPLES = os.environ.get("SAMPLES", HERE / "samples.json")
 SYMBOLS = os.environ.get("SYMBOLS", HERE / "symbols.json")
 INTERPRETER = [sys.executable, "-m", "physika.execute"]
+
+# Kills everything running as one uid. It acts as that uid, with a real and saved
+# uid of its own.
+REAPER = """
+import os, sys
+uid = int(sys.argv[1])
+os.setresuid(uid + 1000, uid, uid + 1000)
+try:
+    os.kill(-1, 9)
+except ProcessLookupError:
+    pass
+"""
 
 # Switching uid needs root. Without it (local development) programs run as
 # you, unisolated.
@@ -96,6 +111,20 @@ def samples():
 @app.get("/symbols")
 def symbols():
     return FileResponse(SYMBOLS, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    # Search engines learn of each example from this: each is a page of its own.
+    with open(SAMPLES, encoding="utf-8") as f:
+        ids = [s["id"] for group in json.load(f) for s in group["samples"]]
+    site = "https://tryphysika.com/"
+    pages = [site, *(site + "?example=" + quote(i) for i in ids)]
+    urls = "".join(f"<url><loc>{escape(page)}</loc></url>" for page in pages)
+    return Response(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset '
+        f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n',
+        media_type="application/xml", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/healthz")
@@ -287,21 +316,25 @@ async def collect(proc, out: bytearray, err: bytearray) -> str:
 async def kill(proc, uid: int) -> None:
     """Kill the program and anything it spawned, however it detached."""
     if ISOLATED:
-        # kill(-1) as the run's uid signals all of its processes atomically,
-        # so a fork bomb cannot outrun it.
+        # kill(-1) signals all of the uid's processes atomically, so a fork
+        # bomb cannot outrun it.
         reaper = await asyncio.create_subprocess_exec(
-            "/bin/sh", "-c", "kill -KILL -1", user=uid, group=uid,
-            extra_groups=[], stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL)
-        await reaper.wait()
+            sys.executable, "-I", "-S", "-c", REAPER, str(uid))
+        if await reaper.wait():
+            log.error("Could not clean up after uid %d", uid)
     elif proc.returncode is None:
         try:
             os.killpg(proc.pid, 9)
         except ProcessLookupError:
             pass
     # asyncio pauses a pipe whose buffer is full and then never sees it close,
-    # which makes wait() hang. Every writer is dead, so read what is left.
-    for stream in (proc.stdout, proc.stderr):
-        while await stream.read(65536):
-            pass
+    # which makes wait() hang. Every writer is dead, so read what is left. Only
+    # a pipe handed to another run can still be open; do not wait for that one.
+    try:
+        async with asyncio.timeout(2):
+            for stream in (proc.stdout, proc.stderr):
+                while await stream.read(65536):
+                    pass
+    except TimeoutError:
+        proc._transport.close()
     await proc.wait()

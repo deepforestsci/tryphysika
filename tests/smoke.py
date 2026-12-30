@@ -10,6 +10,7 @@ import ssl
 import sys
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ElementTree
 from concurrent.futures import ThreadPoolExecutor
 
 base = sys.argv[1].rstrip("/")
@@ -47,6 +48,13 @@ def check(name, ok, detail=""):
 status, body, headers = request("/")
 check("home page", status == 200 and "Physika" in body, (status, body))
 check("security headers", "Strict-Transport-Security" in headers, headers)
+ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', body, re.S)
+try:
+    kind = json.loads(ld[1])["@type"]
+except (TypeError, ValueError, KeyError):
+    kind = None
+check("search data", re.search(r'name="description"\s+content="[^"]+"', body)
+      and kind == "WebApplication", kind)
 check("static files", all(
     request("/" + name)[0] == 200
     for name in ("logo.png", "favicon.ico", "apple-touch-icon.png", "social.png")))
@@ -58,6 +66,19 @@ check("scripts and styles", len(found) >= 2 and all(
 status, body, _ = request("/samples")
 check("samples", status == 200 and sum(
     len(g["samples"]) for g in json.loads(body)) >= 15)
+ids = [s["id"] for g in json.loads(body) for s in g["samples"]]
+
+status, body, _ = request("/robots.txt")
+check("robots.txt", status == 200
+      and "Sitemap: https://tryphysika.com/sitemap.xml" in body, (status, body))
+status, body, _ = request("/sitemap.xml")
+site = "https://tryphysika.com/"
+pages = []
+if status == 200:
+    pages = [e.text for e in ElementTree.fromstring(body.encode()).iter(
+        "{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+check("sitemap", sorted(pages) == sorted(
+    [site, *(site + "?example=" + i for i in ids)]), (status, body))
 
 status, body, _ = request("/symbols")
 check("symbols", status == 200 and "∇" in [

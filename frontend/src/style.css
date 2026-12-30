@@ -940,8 +940,11 @@ details pre {
   position: fixed;
   z-index: 10;
   bottom: 26px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* Centred, and free to use the whole window but its margins. */
+  left: 16px;
+  right: 16px;
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -951,6 +954,11 @@ details pre {
   background: var(--toast);
   color: white;
   box-shadow: 0 6px 20px var(--shadow);
+}
+/* The tight right side is for the button. */
+#toast:has(button[hidden]) {
+  padding-inline: 18px;
+  text-align: center;
 }
 #toast button {
   padding: 7px 12px;

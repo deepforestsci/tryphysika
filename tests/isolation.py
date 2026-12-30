@@ -17,7 +17,12 @@ UID = server.FIRST_UID + 50  # not a uid the live server hands out
 
 
 def attempt(body: str) -> str:
-    return ("import os,socket,sys\ntry:\n    " + body.replace("\n", "\n    ")
+    return ("import ctypes,os,socket,sys\n"
+            "def libc(name, *args):\n"
+            "    c = ctypes.CDLL(None, use_errno=True)\n"
+            "    if getattr(c, name)(*args) < 0:\n"
+            "        raise OSError(ctypes.get_errno(), name)\n"
+            "try:\n    " + body.replace("\n", "\n    ")
             + "\n    print('ALLOWED')\nexcept Exception as e:\n"
             "    print('denied', type(e).__name__)\n")
 
@@ -34,6 +39,10 @@ DENIED = {
     "write /dev/shm": "open('/dev/shm/x', 'w')",
     "list other runs": "os.listdir('/run/physika')",
     "read server env": "open('/proc/1/environ').read()",
+    "keep shared memory": "libc('shmget', 1, 4096, 0o1666)",
+    "keep a semaphore": "libc('semget', 1, 1, 0o1666)",
+    "keep a message queue": "libc('msgget', 1, 0o1666)",
+    "keep a named queue": "libc('mq_open', b'/x', 0o102, 0o600, None)",
     "exhaust memory": "x = bytearray(900 * 1024 * 1024)",
 }
 
@@ -112,6 +121,35 @@ async def main() -> int:
         UID)
     check("fork bomb contained", "Timed out" in r["stderr"] and
           not survivors(), (r, survivors()))
+
+    # A program may signal whatever it can reach; its run ends all the same.
+    for name in ("SIGSTOP", "SIGKILL"):
+        try:
+            await asyncio.wait_for(server.execute(
+                "import os,signal\nos.fork()\nwhile True:\n"
+                f"  try: os.kill(-1, signal.{name})\n"
+                "  except OSError: pass", UID), 10)
+            check(f"{name} contained", not survivors(), survivors())
+        except asyncio.TimeoutError:
+            check(f"{name} contained", False, "hung")
+
+    # Two runs may share a pipe; each still ends on time.
+    server.RUN_TIMEOUT = 10
+    holder = asyncio.create_task(server.execute(
+        "import socket,time\ns = socket.socket(socket.AF_UNIX)\n"
+        "s.bind('\\0hold'); s.listen(); c, _ = s.accept()\n"
+        "held = socket.recv_fds(c, 1, 1); print('held', flush=True)\n"
+        "time.sleep(60)", UID + 1))
+    await asyncio.sleep(1)
+    server.RUN_TIMEOUT = 3
+    start = time.time()
+    await server.execute(
+        "import socket\ns = socket.socket(socket.AF_UNIX)\n"
+        "s.connect('\\0hold'); socket.send_fds(s, [b'x'], [1])", UID)
+    took = time.time() - start
+    r = await holder
+    check("shared pipe",
+          r["stdout"] == "held\n" and took < 7, (took, r))
 
     await server.execute(
         "import os,time\nif os.fork() == 0:\n  os.setsid()\n"

@@ -29,8 +29,9 @@ jobs:
     outputs:
       physika: ${{ steps.versions.outputs.physika }}
       tag: ${{ steps.versions.outputs.tag }}
-      # A scheduled run stops here if this exact pair of commits was already
-      # tried, so a broken Physika commit fails once and not every 15 minutes.
+      week: ${{ steps.versions.outputs.week }}
+      # A scheduled run stops here if these exact commits were already tried this
+      # week, so a broken Physika commit fails once and not every 15 minutes.
       build: ${{ github.event_name != 'schedule' || steps.attempted.outputs.cache-hit != 'true' }}
     steps:
       - id: versions
@@ -39,20 +40,23 @@ jobs:
         run: |
           physika=$(gh api repos/deepforestsci/physika/commits/main --jq .sha)
           [[ $physika =~ ^[0-9a-f]{40}$ ]]
-          tag=${GITHUB_SHA::12}-${physika::12}
+          # A new week makes a new release, which picks up security updates.
+          week=$(date -u +%G%V)
+          tag=${GITHUB_SHA::12}-${physika::12}-$week
           echo "physika=$physika" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "week=$week" >> "$GITHUB_OUTPUT"
           echo "Physika [\`${physika::12}\`](https://github.com/deepforestsci/physika/commit/$physika), release \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
           echo "$tag" > attempted
       - id: attempted
         if: github.ref == 'refs/heads/main'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: attempted
           key: attempted-${{ steps.versions.outputs.tag }}
           lookup-only: true
       - if: github.ref == 'refs/heads/main' && steps.attempted.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: attempted
           key: attempted-${{ steps.versions.outputs.tag }}
@@ -73,11 +77,13 @@ jobs:
       HTTP_PORT: 8080
       HTTPS_PORT: 8443
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build app
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: PHYSIKA_REF=${{ needs.plan.outputs.physika }}
@@ -87,10 +93,11 @@ jobs:
           cache-to: type=gha,scope=app,mode=max
 
       - name: Build proxy
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/caddy/Dockerfile
+          build-args: WEEK=${{ needs.plan.outputs.week }}
           load: true
           tags: ${{ env.CADDY }}:${{ env.TAG }}
           cache-from: type=gha,scope=caddy
@@ -129,6 +136,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: production
     permissions:
       contents: read
       packages: read
@@ -138,7 +146,9 @@ jobs:
     env:
       TAG: ${{ needs.plan.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up SSH
         env:

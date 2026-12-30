@@ -24,6 +24,12 @@ services:
       - /run/physika:size=64m,mode=0711,noexec,nosuid,nodev
       - /tmp:size=16m,mode=0755,noexec,nosuid,nodev
       - /dev/shm:size=1m,mode=0755,noexec,nosuid,nodev
+    # Programs have no use for shared memory, semaphores or message queues.
+    sysctls:
+      kernel.shmmni: 0
+      kernel.sem: "0 0 0 0"
+      kernel.msgmni: 0
+      fs.mqueue.queues_max: 0
     # Sized for a 2 GB / 2 vCPU host; leaves room for Caddy, sshd and dockerd.
     mem_limit: 1300m
     memswap_limit: 1800m

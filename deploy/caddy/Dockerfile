@@ -13,6 +13,9 @@ COPY frontend/ ./
 RUN npx vite build --outDir=/out
 
 FROM caddy:2.11
+# CI passes the current week, so security updates are never cached for longer.
+ARG WEEK
+RUN echo "$WEEK" && apk upgrade --no-cache
 COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 COPY --from=playground /out /srv
 # Compress once here, not on every request.

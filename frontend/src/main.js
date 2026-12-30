@@ -159,6 +159,14 @@ let files = listFiles();
 // A file, an example or the code from a shared link. Its `code` is the saved
 // version; edits are kept as a draft until they are saved.
 let current = null;
+let frontPage = null; // the example a first visit shows at /
+
+// What search engines read, as index.html has it: see describe().
+const siteTitle = document.title;
+const description = document.querySelector('meta[name="description"]');
+const siteDescription = description.content;
+const canonical = document.createElement("link");
+canonical.rel = "canonical";
 
 const title = $("title");
 const editor = createEditor($("editor"), {
@@ -167,7 +175,7 @@ const editor = createEditor($("editor"), {
   onSuperscript: (on) => $("superscript").setAttribute("aria-pressed", on),
   onMissing: (c) => toast(`Physika has no superscript ${c}.`),
 });
-setUpSettings(editor.measure);
+setUpSettings(editor.applySettings);
 
 const edited = () => editor.code !== current.code;
 const hasDraft = ({ id, code }) => (getDraft(id) ?? code) !== code;
@@ -179,11 +187,12 @@ function edit() {
   update();
 }
 
-function open(doc) {
+function open(doc, atRoot) {
   current = doc;
+  frontPage = atRoot ? doc : null;
   editor.code = getDraft(doc.id) ?? doc.code;
   putOpen(doc.id);
-  history.replaceState(null, "", doc.url ?? "/");
+  history.replaceState(null, "", (!atRoot && doc.url) || "/");
   showIdle(doc);
   $("status").textContent = "";
   update();
@@ -199,7 +208,7 @@ function update() {
   if (current.docs) $("docs").href = current.docs;
   $("reset").hidden = !edited();
   $("save").disabled = !!current.file && !edited();
-  document.title = `${titleOf(current)} · Physika Playground`;
+  describe();
   for (const row of $("list").querySelectorAll("[data-id]")) {
     const isOpen = row.dataset.id === current.id;
     row.classList.toggle("open", isOpen);
@@ -208,6 +217,22 @@ function update() {
       row.firstElementChild.setAttribute("aria-current", "true");
     } else row.firstElementChild.removeAttribute("aria-current");
   }
+}
+
+// Each example is a page of its own to a search engine. The front page, and
+// anything of the visitor's own, count as the front page.
+function describe() {
+  const front = current === frontPage && !edited();
+  const example = !front && examples().includes(current);
+  document.title = front
+    ? siteTitle
+    : `${titleOf(current)} · Physika Playground`;
+  description.content = example
+    ? `${current.description}. Run and change this Physika example in your browser.`
+    : siteDescription;
+  // Not in the HTML: a search engine should see only one answer.
+  canonical.href = "https://tryphysika.com" + (example ? current.url : "/");
+  if (!canonical.isConnected) document.head.append(canonical);
 }
 
 // ---- Files -----------------------------------------------------------------
@@ -414,7 +439,8 @@ function row(doc) {
   button.append(icon("file"), label);
   button.title = doc.description ?? titleOf(doc);
   button.onclick = () => {
-    if (doc !== current) open(doc);
+    // Choosing the front page's example goes to its own page.
+    if (doc !== current || doc === frontPage) open(doc);
     toggleFiles(false);
   };
   item.append(button);
@@ -721,13 +747,11 @@ async function start() {
   }
   for (const sample of examples()) sample.url = "/?example=" + sample.id;
   const find = (id) => [...files, ...examples()].find((doc) => doc.id === id);
-  open(
-    fromLink() ??
-      find(new URLSearchParams(location.search).get("example")) ??
-      find(getOpen()) ??
-      examples()[0] ??
-      WELCOME,
-  );
+  const params = new URLSearchParams(location.search);
+  const doc = fromLink() ?? find(params.get("example")) ?? find(getOpen());
+  // A first visit to / stays there: it is not a copy of the example's page.
+  const atRoot = !doc && !params.has("example") && !location.hash;
+  open(doc ?? examples()[0] ?? WELCOME, atRoot);
   list();
 }
 start();

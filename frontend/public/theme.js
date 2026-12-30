@@ -11,6 +11,7 @@ window.applySettings = () => {
     ? settings.theme
     : "light";
   const size = Number.isInteger(settings.size) ? settings.size : null;
+  const wrap = settings.wrap !== false;
   const root = document.documentElement;
   const dark =
     theme === "dark" ||
@@ -18,6 +19,6 @@ window.applySettings = () => {
   root.dataset.theme = dark ? "dark" : "light";
   if (size) root.style.setProperty("--code-size", size + "px");
   else root.style.removeProperty("--code-size"); // the stylesheet's default
-  return { theme, size };
+  return { theme, size, wrap };
 };
 window.applySettings();

@@ -605,6 +605,10 @@ input.rename {
   background: none;
   color: var(--faint);
 }
+/* Without word wrap, code scrolls sideways under the line numbers. */
+.cm-editor:not(:has(.cm-lineWrapping)) .cm-gutters {
+  background: var(--surface);
+}
 .cm-editor .cm-lineNumbers .cm-gutterElement {
   padding: 0 8px 0 18px;
 }
@@ -940,8 +944,11 @@ details pre {
   position: fixed;
   z-index: 10;
   bottom: 26px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* Centred, and free to use the whole window but its margins. */
+  left: 16px;
+  right: 16px;
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -951,6 +958,11 @@ details pre {
   background: var(--toast);
   color: white;
   box-shadow: 0 6px 20px var(--shadow);
+}
+/* The tight right side is for the button. */
+#toast:has(button[hidden]) {
+  padding-inline: 18px;
+  text-align: center;
 }
 #toast button {
   padding: 7px 12px;
@@ -1077,6 +1089,40 @@ details pre {
   text-align: center;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+}
+label.setting-row {
+  cursor: pointer;
+}
+#wrap {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#wrap::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  transition: translate 0.15s;
+}
+#wrap:checked {
+  background: var(--blue);
+}
+#wrap:checked::before {
+  translate: 18px;
+}
+#wrap:focus-visible {
+  outline: 3px solid var(--blue-text);
+  outline-offset: 2px;
 }
 #settings button:disabled {
   background: none;
